@@ -1,0 +1,102 @@
+# =====================================================================
+# RotaCerta - configuração principal
+# Valores sensíveis vêm de variáveis de ambiente. Veja .env.example na raiz.
+# =====================================================================
+
+spring:
+  application:
+    name: rotacerta
+
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/rotacerta}
+    username: ${DATABASE_USERNAME:rotacerta}
+    password: ${DATABASE_PASSWORD:rotacerta}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      # O esquema é responsabilidade do Flyway (ADR 0007). O Hibernate só confere.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  cache:
+    cache-names: trajetos
+    caffeine:
+      # Rotas calculadas ficam em memória por 6 horas (economiza a cota da API de mapas)
+      spec: maximumSize=2000,expireAfterWrite=6h
+
+  mvc:
+    problemdetails:
+      enabled: true
+
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+rotacerta:
+  jwt:
+    segredo: ${JWT_SECRET:}
+    expiracao: ${JWT_EXPIRACAO:8h}
+    emissor: rotacerta
+
+  cors:
+    origens: ${CORS_ORIGENS:http://localhost:5173,http://localhost:3000}
+
+  mapa:
+    # auto = OpenRouteService se ORS_API_KEY estiver definida; caso contrário, provedor simulado
+    provedor: ${MAPA_PROVEDOR:auto}
+    # Ponto usado para priorizar resultados de busca (padrão: Goiânia - GO)
+    foco-latitude: ${MAPA_FOCO_LATITUDE:-16.6869}
+    foco-longitude: ${MAPA_FOCO_LONGITUDE:-49.2648}
+    ors:
+      url-base: https://api.openrouteservice.org
+      chave-api: ${ORS_API_KEY:}
+      pais: BR
+      timeout: 5s
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+---
+# Perfil de desenvolvimento local: segredo JWT fixo e logs de SQL.
+# Uso: mvn spring-boot:run -Dspring-boot.run.profiles=dev
+spring:
+  config:
+    activate:
+      on-profile: dev
+  jpa:
+    show-sql: false
+
+rotacerta:
+  jwt:
+    segredo: ${JWT_SECRET:segredo-de-desenvolvimento-com-mais-de-32-caracteres}
+
+logging:
+  level:
+    br.com.rotacerta: DEBUG
