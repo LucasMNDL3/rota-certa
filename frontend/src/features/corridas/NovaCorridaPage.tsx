@@ -106,16 +106,21 @@ export function NovaCorridaPage() {
     }
   }, [jornada.data, veiculos.data, getValues, reset])
 
-  // Qualquer mudança no formulário invalida a prévia: o visor precisa refletir o que será salvo
-  useEffect(() => {
-    const assinatura = watch(() => setPrevia(null))
-    return () => assinatura.unsubscribe()
-  }, [watch])
-
   const simular = useMutation({
     mutationFn: (valores: ValoresForm) => api.corridas.simular(jornadaId, paraEntrada(valores)),
     onSuccess: setPrevia,
   })
+
+  // Qualquer mudança no formulário invalida a prévia e o erro do último cálculo:
+  // o que aparece na tela precisa refletir o que será salvo
+  const { reset: limparCalculo } = simular
+  useEffect(() => {
+    const assinatura = watch(() => {
+      setPrevia(null)
+      limparCalculo()
+    })
+    return () => assinatura.unsubscribe()
+  }, [watch, limparCalculo])
 
   const salvar = useMutation({
     mutationFn: () => api.corridas.registrar(jornadaId, paraEntrada(getValues())),
