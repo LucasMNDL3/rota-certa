@@ -111,7 +111,7 @@ erDiagram
 
 | Coluna | Tipo | Regra |
 |---|---|---|
-| `origem_*`, `destino_*` | `varchar(300)`, `numeric(9,6)` | Endereço como o provedor de mapas devolveu, mais as coordenadas. Nulos no modo manual. |
+| `origem_*`, `destino_*` | `varchar(300)`, `double precision` | Endereço como o provedor de mapas devolveu, mais as coordenadas. Nulos no modo manual. |
 | `distancia_km` | `numeric(8,2)` | Maior que zero |
 | `modo_distancia` | `varchar(20)` | `ROTA_CALCULADA` (API de mapas) ou `MANUAL` (RF08) |
 | `combustivel`, `preco_litro`, `consumo_km_por_litro` | | **Snapshot** dos valores usados no cálculo (RN08) |
