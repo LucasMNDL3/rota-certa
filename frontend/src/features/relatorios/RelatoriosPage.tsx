@@ -144,7 +144,11 @@ function DespesasPorCategoria({ resumo }: { resumo: ResumoFinanceiro }) {
   const despesas = (Object.entries(resumo.despesasPorCategoria) as [CategoriaDespesa, number][]).map(
     ([categoria, valor]): [string, number] => [NOMES_CATEGORIA[categoria], valor],
   )
-  const itens: [string, number][] = [['Combustível', resumo.custoCombustivel] as [string, number], ...despesas]
+  const itens: [string, number][] = [
+    ['Combustível', resumo.custoCombustivel] as [string, number],
+    ['Desgaste do veículo', resumo.custoDesgaste] as [string, number],
+    ...despesas,
+  ]
     .filter(([, valor]) => valor > 0)
     .sort((a, b) => b[1] - a[1])
 

@@ -7,6 +7,8 @@ import {
   formatarLitros,
   formatarMoeda,
   formatarPrecoLitro,
+  formatarCustoPorKm,
+  lerInteiro,
   lerDecimal,
   paraCampo,
 } from './formatar'
@@ -23,6 +25,8 @@ describe('formatação', () => {
     expect(formatarLitros(0.195)).toBe('0,195 L')
     expect(formatarPrecoLitro(6.29)).toBe('R$ 6,29')
     expect(formatarPrecoLitro(6.299)).toBe('R$ 6,299')
+    expect(formatarCustoPorKm(0.1875)).toBe('R$ 0,1875/km')
+    expect(formatarCustoPorKm(0.2)).toBe('R$ 0,20/km')
   })
 
   it('formata datas civis sem deslocar o dia pelo fuso', () => {
@@ -50,6 +54,13 @@ describe('lerDecimal', () => {
 
   it.each(['', '   ', 'abc', '6,2,9', null, undefined])('rejeita %j', (texto) => {
     expect(lerDecimal(texto)).toBeNaN()
+  })
+
+  it('lê inteiros com ou sem separador de milhar', () => {
+    expect(lerInteiro('12.000')).toBe(12000)
+    expect(lerInteiro(' 1000 ')).toBe(1000)
+    expect(lerInteiro('12,5')).toBeNaN()
+    expect(lerInteiro('')).toBeNaN()
   })
 
   it('devolve o número no formato do campo', () => {

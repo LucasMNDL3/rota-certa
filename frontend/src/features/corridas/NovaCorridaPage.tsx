@@ -12,6 +12,7 @@ import { Aviso, Botao, Campo, Carregando, Opcoes, Selecao, Vazio } from '../../c
 import { hojeIso } from '../../lib/datas'
 import {
   NOMES_COMBUSTIVEL,
+  formatarCustoPorKm,
   formatarDuracao,
   formatarKm,
   formatarLitros,
@@ -309,6 +310,32 @@ function Previa({ corrida }: { corrida: Corrida }) {
           { rotulo: 'Preço do litro', unidade: 'R$', valor: corrida.precoLitro, casas: 3, inteiros: 2, acessivel: formatarPrecoLitro(corrida.precoLitro) },
         ]}
       />
+      <dl className="grid gap-2 rounded-lg border border-linha bg-white p-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <dt className="text-asfalto-suave">Combustível</dt>
+          <dd className="font-semibold">{formatarMoeda(corrida.custoCombustivel)}</dd>
+        </div>
+        <div className="flex items-baseline justify-between gap-3">
+          <dt className="text-asfalto-suave">
+            Desgaste do veículo
+            {corrida.custoDesgasteKm > 0 && <span className="block text-xs">{formatarCustoPorKm(corrida.custoDesgasteKm)}</span>}
+          </dt>
+          <dd className="font-semibold">{formatarMoeda(corrida.custoDesgaste)}</dd>
+        </div>
+        <div className="mt-1 flex items-baseline justify-between gap-3 border-t-2 border-dashed border-linha pt-2">
+          <dt className="font-bold">Custo da corrida</dt>
+          <dd className="text-xl font-bold">{formatarMoeda(corrida.custoTotal)}</dd>
+        </div>
+        {corrida.custoDesgasteKm === 0 && (
+          <p className="text-sm text-asfalto-suave">
+            Pneus, óleo e revisão ainda não entram nesta conta.{' '}
+            <Link to="/veiculos" className="font-semibold text-placa underline underline-offset-2">
+              Cadastre o desgaste do veículo
+            </Link>
+            .
+          </p>
+        )}
+      </dl>
       {corrida.origem?.endereco && corrida.destino?.endereco && (
         <dl className="grid gap-2 rounded-lg border border-linha bg-white p-4 text-sm">
           <div>
@@ -329,7 +356,7 @@ function Previa({ corrida }: { corrida: Corrida }) {
       )}
       {corrida.valorRecebido != null && (
         <p className="text-center font-semibold">
-          Sobra desta corrida, descontado o combustível: {formatarMoeda(corrida.saldo)}
+          Sobra desta corrida, descontado o custo: {formatarMoeda(corrida.saldo)}
         </p>
       )}
     </div>

@@ -13,6 +13,11 @@ export const formatarKm = (valor: number) => `${umaCasa.format(valor)} km`
 export const formatarLitros = (valor: number) => `${tresCasas.format(valor)} L`
 export const formatarPrecoLitro = (valor: number) => `R$ ${precoBomba.format(valor)}`
 export const formatarConsumo = (valor: number) => ateDuasCasas.format(valor)
+const custoPorKm = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+/** Custo por km com até 4 casas, como o backend calcula: "R$ 0,1875/km". */
+export const formatarCustoPorKm = (valor: number) => `R$ ${custoPorKm.format(valor)}/km`
+const inteiro = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 })
+export const formatarInteiro = (valor: number) => inteiro.format(valor)
 export const formatarDecimal = (valor: number) => duasCasas.format(valor)
 
 /** Converte texto digitado no padrão brasileiro ("6,29") em número. Vazio ou inválido vira NaN. */
@@ -23,6 +28,13 @@ export function lerDecimal(texto: string | null | undefined): number {
   // "1.234,56" → "1234.56"; "6,29" → "6.29"; "6.29" continua "6.29"
   const normalizado = limpo.includes(',') ? limpo.replace(/\./g, '').replace(',', '.') : limpo
   return /^-?\d+(\.\d+)?$/.test(normalizado) ? Number(normalizado) : Number.NaN
+}
+
+/** Lê um número inteiro digitado com ou sem separador de milhar ("12.000" ou "12000"). */
+export function lerInteiro(texto: string | null | undefined): number {
+  if (texto == null) return Number.NaN
+  const limpo = texto.trim().replace(/[\s.]/g, '')
+  return /^\d+$/.test(limpo) ? Number(limpo) : Number.NaN
 }
 
 /** Converte número para o texto que aparece num campo de formulário ("6,29"). */

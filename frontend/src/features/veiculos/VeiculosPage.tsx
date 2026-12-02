@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router'
 import { mensagemDeErro } from '../../api/cliente'
 import { api, chaves } from '../../api/endpoints'
 import { Aviso, Botao, Carregando, Superficie, Vazio } from '../../components/ui'
-import { NOMES_COMBUSTIVEL, UNIDADE_CONSUMO, formatarConsumo } from '../../lib/formatar'
+import { NOMES_COMBUSTIVEL, UNIDADE_CONSUMO, formatarConsumo, formatarCustoPorKm } from '../../lib/formatar'
 import type { TipoCombustivel, Veiculo, VeiculoEntrada } from '../../types/api'
 import { FormVeiculo } from './FormVeiculo'
 
@@ -154,6 +154,12 @@ function CartaoVeiculo({ veiculo, aoEditar, aoAlternarAtivo }: { veiculo: Veicul
             </dd>
           </div>
         ))}
+        <div className="mt-1 flex justify-between gap-3 border-t border-linha pt-2 text-sm">
+          <dt className="text-asfalto-suave">Desgaste</dt>
+          <dd className={veiculo.custoDesgastePorKm > 0 ? 'font-semibold' : 'text-asfalto-suave'}>
+            {veiculo.custoDesgastePorKm > 0 ? formatarCustoPorKm(veiculo.custoDesgastePorKm) : 'não informado'}
+          </dd>
+        </div>
       </dl>
 
       <div className="mt-auto flex gap-2 pt-4">

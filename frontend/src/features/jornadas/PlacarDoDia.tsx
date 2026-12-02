@@ -38,6 +38,7 @@ export function Extrato({ resumo, titulo = 'Lucro do dia' }: { resumo: ResumoFin
       <dl className="grid gap-2.5">
         <LinhaExtrato rotulo="Recebido" valor={resumo.ganhos} />
         <LinhaExtrato rotulo="Combustível" valor={-resumo.custoCombustivel} />
+        <LinhaExtrato rotulo="Desgaste do veículo" valor={-resumo.custoDesgaste} />
         <LinhaExtrato rotulo="Outras despesas" valor={-resumo.despesas} />
       </dl>
       <div className="mt-3 flex items-baseline justify-between gap-3 border-t-2 border-dashed border-linha pt-3">

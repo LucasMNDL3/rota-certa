@@ -78,6 +78,11 @@ function ItemCorrida({ jornadaId, corrida, veiculo }: { jornadaId: string; corri
           <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-asfalto-suave">
             <span>{formatarKm(corrida.distanciaKm)}</span>
             {corrida.duracaoMinutos != null && <span>{formatarDuracao(corrida.duracaoMinutos)}</span>}
+            {corrida.custoDesgaste > 0 && (
+              <span>
+                combustível {formatarMoeda(corrida.custoCombustivel)} + desgaste {formatarMoeda(corrida.custoDesgaste)}
+              </span>
+            )}
             {corrida.plataforma && <span>{corrida.plataforma}</span>}
             {veiculo && <span>{veiculo}</span>}
           </p>
@@ -85,7 +90,7 @@ function ItemCorrida({ jornadaId, corrida, veiculo }: { jornadaId: string; corri
 
         <div className="shrink-0 text-right">
           <p className="font-bold text-prejuizo">
-            <span className="sr-only">Combustível: </span>−{formatarMoeda(corrida.custoCombustivel)}
+            <span className="sr-only">Custo da corrida: </span>−{formatarMoeda(corrida.custoTotal)}
           </p>
           {corrida.valorRecebido != null ? (
             <p className="text-sm font-semibold text-placa">

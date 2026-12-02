@@ -29,6 +29,17 @@ export interface Sessao {
   entregador: Entregador
 }
 
+/** Algo que o veículo gasta com o uso (pneus, óleo, desvalorização...). */
+export interface ItemDesgaste {
+  nome: string
+  custo: number
+  durabilidadeKm: number
+}
+
+export interface ItemDesgasteResposta extends ItemDesgaste {
+  custoPorKm: number
+}
+
 export interface Veiculo {
   id: string
   apelido: string
@@ -38,6 +49,9 @@ export interface Veiculo {
   ano: number | null
   placa: string | null
   consumos: Consumos
+  itensDesgaste: ItemDesgasteResposta[]
+  /** Soma do custo por km dos itens de desgaste (RN16) */
+  custoDesgastePorKm: number
   ativo: boolean
 }
 
@@ -49,6 +63,7 @@ export interface VeiculoEntrada {
   ano?: number | null
   placa?: string | null
   consumos: Consumos
+  itensDesgaste?: ItemDesgaste[]
 }
 
 export interface Jornada {
@@ -89,6 +104,10 @@ export interface Corrida {
   consumoKmPorLitro: number
   litros: number
   custoCombustivel: number
+  custoDesgasteKm: number
+  custoDesgaste: number
+  /** Combustível + desgaste */
+  custoTotal: number
   valorRecebido: number | null
   saldo: number
   plataforma: string | null
@@ -133,6 +152,7 @@ export interface ResumoFinanceiro {
   duracaoMinutos: number
   litros: number
   custoCombustivel: number
+  custoDesgaste: number
   despesas: number
   despesasPorCategoria: Partial<Record<CategoriaDespesa, number>>
   custoTotal: number
