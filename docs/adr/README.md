@@ -1,0 +1,36 @@
+# Registros de Decisão de Arquitetura (ADRs)
+
+Cada ADR registra **uma** decisão relevante: o contexto em que foi tomada, o que foi decidido e as consequências, inclusive as negativas. O formato segue a proposta de [Michael Nygard](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions).
+
+ADRs não são editados depois de aceitos. Se uma decisão mudar, um novo ADR a substitui e o antigo recebe o status *Substituído*.
+
+| Nº | Decisão | Status |
+|---|---|---|
+| [0001](0001-monorepo.md) | Monorepo com backend e frontend | Aceito |
+| [0002](0002-arquitetura-hexagonal-por-modulo.md) | Arquitetura hexagonal organizada por módulo de negócio | Aceito |
+| [0003](0003-openrouteservice-atras-de-porta.md) | OpenRouteService como provedor de mapas, isolado atrás de uma porta | Aceito |
+| [0004](0004-autenticacao-jwt-stateless.md) | Autenticação stateless com JWT via OAuth2 Resource Server | Aceito |
+| [0005](0005-snapshot-de-custos-na-corrida.md) | Snapshot dos parâmetros de custo em cada corrida | Aceito |
+| [0006](0006-bigdecimal-para-dinheiro-e-medidas.md) | `BigDecimal` para dinheiro e medidas | Aceito |
+| [0007](0007-migracoes-com-flyway.md) | Esquema versionado com Flyway e Hibernate em modo `validate` | Aceito |
+
+## Modelo para novos ADRs
+
+```markdown
+# NNNN. Título no imperativo
+
+- **Status:** Proposto | Aceito | Substituído por NNNN
+- **Data:** AAAA-MM-DD
+
+## Contexto
+Qual problema ou força motivou a decisão?
+
+## Decisão
+O que foi decidido.
+
+## Alternativas consideradas
+O que mais foi avaliado e por que não foi escolhido.
+
+## Consequências
+O que fica mais fácil, o que fica mais difícil.
+```
