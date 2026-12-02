@@ -1,0 +1,60 @@
+@import 'tailwindcss';
+
+/*
+ * Identidade visual do RotaCerta
+ * - Overpass: tipografia derivada da Highway Gothic, a letra das placas de rodovia.
+ * - DSEG7: dígitos de 7 segmentos, usados SÓ no visor de bomba de combustível.
+ * - Cores tiradas da rua: asfalto, concreto, verde de placa, amarelo de faixa, LCD de bomba.
+ */
+
+@font-face {
+  font-family: 'DSEG7';
+  src: url('./assets/fonts/DSEG7Classic-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: 'Overpass Variable', 'Overpass', system-ui, sans-serif;
+  --font-lcd: 'DSEG7', ui-monospace, monospace;
+
+  --color-asfalto: #22262a;
+  --color-asfalto-suave: #4a5056;
+  --color-concreto: #e9ecea;
+  --color-linha: #cfd5d1;
+  --color-placa: #0a6b48;
+  --color-placa-escura: #08553a;
+  --color-placa-clara: #e3f0ea;
+  --color-faixa: #f2b705;
+  --color-faixa-clara: #fdf3d0;
+  --color-lcd: #c7d3a0;
+  --color-lcd-tinta: #1e2a1a;
+  --color-prejuizo: #c2361f;
+  --color-prejuizo-claro: #f8e4e0;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-concreto text-asfalto font-sans antialiased;
+    font-feature-settings: 'tnum' 1;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-faixa);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
