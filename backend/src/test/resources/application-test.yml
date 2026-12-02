@@ -1,0 +1,13 @@
+# Configuração usada pelos testes de integração (@ActiveProfiles("test")).
+# O banco vem do Testcontainers; veja IntegracaoBase.
+
+rotacerta:
+  jwt:
+    segredo: segredo-exclusivo-dos-testes-de-integracao-0123456789
+  mapa:
+    provedor: simulado
+
+logging:
+  level:
+    root: WARN
+    br.com.rotacerta: INFO
