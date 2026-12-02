@@ -1,0 +1,25 @@
+# --- Sistema operacional / IDEs ---
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+
+# --- Variáveis de ambiente (nunca versionar segredos) ---
+.env
+.env.*
+!.env.example
+
+# --- Backend (Maven / Java) ---
+backend/target/
+*.class
+*.log
+hs_err_pid*
+
+# --- Frontend (Node / Vite) ---
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/.vite/
+npm-debug.log*
