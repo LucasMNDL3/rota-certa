@@ -13,6 +13,7 @@ import { hojeIso } from '../../lib/datas'
 import {
   NOMES_COMBUSTIVEL,
   formatarCustoPorKm,
+  formatarDecimal,
   formatarDuracao,
   formatarKm,
   formatarLitros,
@@ -21,7 +22,7 @@ import {
   lerDecimal,
 } from '../../lib/formatar'
 import { decimal, decimalOuNulo, textoOuNulo } from '../../lib/validacao'
-import type { Corrida, CorridaEntrada } from '../../types/api'
+import type { Corrida, CorridaEntrada, TipoVeiculo } from '../../types/api'
 import { CampoEndereco } from './CampoEndereco'
 
 const PLATAFORMAS = ['iFood', '99Food', 'Rappi', 'Lalamove', 'Loggi', 'Particular']
@@ -280,7 +281,7 @@ export function NovaCorridaPage() {
           </Aviso>
         )}
 
-        {previa && <Previa corrida={previa} />}
+        {previa && <Previa corrida={previa} tipoVeiculo={veiculos.data.find((v) => v.id === previa.veiculoId)?.tipo} />}
         {salvar.isError && <Aviso>{mensagemDeErro(salvar.error)}</Aviso>}
 
         <Botao type="submit" largo carregando={simular.isPending || salvar.isPending} className="min-h-14 text-lg">
@@ -291,7 +292,9 @@ export function NovaCorridaPage() {
   )
 }
 
-function Previa({ corrida }: { corrida: Corrida }) {
+const NOME_MEDIA: Record<TipoVeiculo, string> = { MOTO: 'média de moto', CARRO: 'média de carro' }
+
+function Previa({ corrida, tipoVeiculo }: { corrida: Corrida; tipoVeiculo?: TipoVeiculo }) {
   return (
     <div className="grid gap-3" aria-live="polite">
       <BombaDisplay
@@ -318,7 +321,10 @@ function Previa({ corrida }: { corrida: Corrida }) {
         <div className="flex items-baseline justify-between gap-3">
           <dt className="text-asfalto-suave">
             Desgaste do veículo
-            {corrida.custoDesgasteKm > 0 && <span className="block text-xs">{formatarCustoPorKm(corrida.custoDesgasteKm)}</span>}
+            <span className="block text-xs">
+              {tipoVeiculo ? `${NOME_MEDIA[tipoVeiculo]}: ` : ''}
+              {formatarCustoPorKm(corrida.custoDesgasteKm)} × {formatarDecimal(corrida.distanciaKm)} km
+            </span>
           </dt>
           <dd className="font-semibold">{formatarMoeda(corrida.custoDesgaste)}</dd>
         </div>
@@ -326,15 +332,6 @@ function Previa({ corrida }: { corrida: Corrida }) {
           <dt className="font-bold">Custo da corrida</dt>
           <dd className="text-xl font-bold">{formatarMoeda(corrida.custoTotal)}</dd>
         </div>
-        {corrida.custoDesgasteKm === 0 && (
-          <p className="text-sm text-asfalto-suave">
-            Pneus, óleo e revisão ainda não entram nesta conta.{' '}
-            <Link to="/veiculos" className="font-semibold text-placa underline underline-offset-2">
-              Cadastre o desgaste do veículo
-            </Link>
-            .
-          </p>
-        )}
       </dl>
       {corrida.origem?.endereco && corrida.destino?.endereco && (
         <dl className="grid gap-2 rounded-lg border border-linha bg-white p-4 text-sm">

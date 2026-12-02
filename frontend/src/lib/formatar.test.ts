@@ -8,7 +8,6 @@ import {
   formatarMoeda,
   formatarPrecoLitro,
   formatarCustoPorKm,
-  lerInteiro,
   lerDecimal,
   paraCampo,
 } from './formatar'
@@ -54,13 +53,6 @@ describe('lerDecimal', () => {
 
   it.each(['', '   ', 'abc', '6,2,9', null, undefined])('rejeita %j', (texto) => {
     expect(lerDecimal(texto)).toBeNaN()
-  })
-
-  it('lê inteiros com ou sem separador de milhar', () => {
-    expect(lerInteiro('12.000')).toBe(12000)
-    expect(lerInteiro(' 1000 ')).toBe(1000)
-    expect(lerInteiro('12,5')).toBeNaN()
-    expect(lerInteiro('')).toBeNaN()
   })
 
   it('devolve o número no formato do campo', () => {

@@ -155,10 +155,11 @@ function CartaoVeiculo({ veiculo, aoEditar, aoAlternarAtivo }: { veiculo: Veicul
           </div>
         ))}
         <div className="mt-1 flex justify-between gap-3 border-t border-linha pt-2 text-sm">
-          <dt className="text-asfalto-suave">Desgaste</dt>
-          <dd className={veiculo.custoDesgastePorKm > 0 ? 'font-semibold' : 'text-asfalto-suave'}>
-            {veiculo.custoDesgastePorKm > 0 ? formatarCustoPorKm(veiculo.custoDesgastePorKm) : 'não informado'}
-          </dd>
+          <dt className="text-asfalto-suave">
+            Desgaste médio
+            <span className="block text-xs">pneus, manutenção e desvalorização</span>
+          </dt>
+          <dd className="font-semibold">{formatarCustoPorKm(veiculo.custoDesgastePorKm)}</dd>
         </div>
       </dl>
 
