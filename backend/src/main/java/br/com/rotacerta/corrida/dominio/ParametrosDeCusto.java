@@ -8,7 +8,7 @@ import java.math.BigDecimal;
  * Valores usados no cálculo do custo da corrida. São copiados para a corrida no momento do registro
  * (snapshot) e nunca mudam depois, mesmo que o veículo ou a jornada sejam editados (RN08, ADR 0005).
  *
- * @param custoDesgastePorKm custo de desgaste do veículo por km rodado (RN16); zero se não cadastrado
+ * @param custoDesgastePorKm média de desgaste por km do tipo do veículo (RN16)
  */
 public record ParametrosDeCusto(TipoCombustivel combustivel, BigDecimal precoLitro, BigDecimal consumoKmPorLitro,
                                 BigDecimal custoDesgastePorKm) {

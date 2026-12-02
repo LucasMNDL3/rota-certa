@@ -7,7 +7,6 @@ import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -20,8 +19,6 @@ public final class Veiculo {
     static final BigDecimal CONSUMO_MAXIMO = new BigDecimal("100");
     static final int ANO_MINIMO = 1950;
     static final int ANO_MAXIMO = 2100;
-    static final int MAXIMO_ITENS_DESGASTE = 20;
-    static final int ESCALA_DESGASTE_POR_KM = 4;
 
     /** Placa no padrão antigo (ABC1234) ou Mercosul (ABC1D23). */
     private static final Pattern PADRAO_PLACA = Pattern.compile("^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$");
@@ -36,7 +33,6 @@ public final class Veiculo {
     private Integer ano;
     private String placa;
     private Map<TipoCombustivel, BigDecimal> consumos;
-    private List<ItemDeDesgaste> itensDesgaste;
     private boolean ativo;
 
     private Veiculo(UUID id, UUID entregadorId, DadosVeiculo dados, boolean ativo, Instant criadoEm) {
@@ -78,17 +74,6 @@ public final class Veiculo {
         return consumo;
     }
 
-    /**
-     * Soma do custo por km de todos os itens de desgaste, com 4 casas (RN16).
-     * Zero quando nenhum item foi cadastrado.
-     */
-    public BigDecimal custoDesgastePorKm() {
-        return itensDesgaste.stream()
-                .map(ItemDeDesgaste::custoPorKm)
-                .reduce(BigDecimal.ZERO, BigDecimal::add)
-                .setScale(ESCALA_DESGASTE_POR_KM, RoundingMode.HALF_UP);
-    }
-
     public void garantirAtivo() {
         if (!ativo) {
             throw new RegraDeNegocioException("O veículo \"%s\" está desativado.".formatted(apelido));
@@ -104,19 +89,6 @@ public final class Veiculo {
         this.ano = validarAno(dados.ano());
         this.placa = normalizarPlaca(dados.placa());
         this.consumos = validarConsumos(dados.consumos());
-        this.itensDesgaste = validarItensDesgaste(dados.itensDesgaste());
-    }
-
-    private static List<ItemDeDesgaste> validarItensDesgaste(List<ItemDeDesgaste> itens) {
-        if (itens == null) {
-            return List.of();
-        }
-        if (itens.size() > MAXIMO_ITENS_DESGASTE) {
-            throw new RegraDeNegocioException(
-                    "Cadastre no máximo " + MAXIMO_ITENS_DESGASTE + " itens de desgaste por veículo.");
-        }
-        itens.forEach(item -> Validar.obrigatorio(item, "item de desgaste"));
-        return List.copyOf(itens);
     }
 
     private static Integer validarAno(Integer ano) {
@@ -188,10 +160,6 @@ public final class Veiculo {
 
     public Map<TipoCombustivel, BigDecimal> consumos() {
         return Collections.unmodifiableMap(consumos);
-    }
-
-    public List<ItemDeDesgaste> itensDesgaste() {
-        return itensDesgaste;
     }
 
     public boolean ativo() {

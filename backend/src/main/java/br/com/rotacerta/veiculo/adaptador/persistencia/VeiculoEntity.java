@@ -15,18 +15,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.MapKeyColumn;
 import jakarta.persistence.MapKeyEnumerated;
-import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.hibernate.annotations.Fetch;
-import org.hibernate.annotations.FetchMode;
 
 @Entity
 @Table(name = "veiculo")
@@ -69,13 +64,6 @@ class VeiculoEntity {
     @Column(name = "km_por_litro", nullable = false, precision = 6, scale = 2)
     private Map<TipoCombustivel, BigDecimal> consumos = new HashMap<>();
 
-    // Consulta separada (subselect) para não multiplicar linhas com o join dos consumos
-    @ElementCollection(fetch = FetchType.EAGER)
-    @Fetch(FetchMode.SUBSELECT)
-    @CollectionTable(name = "veiculo_item_desgaste", joinColumns = @JoinColumn(name = "veiculo_id"))
-    @OrderColumn(name = "posicao")
-    private List<ItemDesgasteEmbeddable> itensDesgaste = new ArrayList<>();
-
     protected VeiculoEntity() {
         // exigido pelo JPA
     }
@@ -93,14 +81,12 @@ class VeiculoEntity {
         entity.ativo = veiculo.ativo();
         entity.criadoEm = veiculo.criadoEm();
         entity.consumos = new HashMap<>(veiculo.consumos());
-        entity.itensDesgaste = new ArrayList<>(veiculo.itensDesgaste().stream().map(ItemDesgasteEmbeddable::de).toList());
         return entity;
     }
 
     Veiculo paraDominio() {
         DadosVeiculo dados = new DadosVeiculo(apelido, tipo, marca, modelo, ano, placa,
-                consumos.isEmpty() ? Map.of() : new EnumMap<>(consumos),
-                itensDesgaste.stream().map(ItemDesgasteEmbeddable::paraDominio).toList());
+                consumos.isEmpty() ? Map.of() : new EnumMap<>(consumos));
         return Veiculo.reconstituir(id, entregadorId, dados, ativo, criadoEm);
     }
 }

@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import br.com.rotacerta.compartilhado.dominio.RegraDeNegocioException;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -87,46 +86,6 @@ class VeiculoTest {
 
         veiculo.reativar();
         veiculo.garantirAtivo();
-    }
-
-    @Test
-    void somaOCustoPorKmDosItensDeDesgasteComQuatroCasas() {
-        DadosVeiculo dados = new DadosVeiculo("Titan", TipoVeiculo.MOTO, null, null, null, null,
-                Map.of(TipoCombustivel.GASOLINA, new BigDecimal("38")),
-                List.of(new ItemDeDesgaste("Pneus", new BigDecimal("450"), 12_000),
-                        new ItemDeDesgaste("Troca de óleo", new BigDecimal("50"), 1_000),
-                        new ItemDeDesgaste("Desvalorização", new BigDecimal("3000"), 30_000),
-                        new ItemDeDesgaste("Revisão", new BigDecimal("200"), 6_000)));
-
-        Veiculo veiculo = Veiculo.cadastrar(ENTREGADOR, dados, AGORA);
-
-        // 0,0375 + 0,05 + 0,1 + 0,033333 = 0,220833 → 0,2208
-        assertThat(veiculo.custoDesgastePorKm()).isEqualByComparingTo("0.2208");
-        assertThat(veiculo.custoDesgastePorKm().scale()).isEqualTo(4);
-        assertThat(veiculo.itensDesgaste()).hasSize(4);
-    }
-
-    @Test
-    void semItensDeDesgasteOCustoPorKmEhZero() {
-        assertThat(Veiculo.cadastrar(ENTREGADOR, flex(), AGORA).custoDesgastePorKm()).isEqualByComparingTo("0");
-    }
-
-    @Test
-    void itemDeDesgasteExigeCustoEDurabilidadeValidos() {
-        assertThatThrownBy(() -> new ItemDeDesgaste("Pneus", BigDecimal.ZERO, 12_000))
-                .isInstanceOf(RegraDeNegocioException.class)
-                .hasMessageContaining("maior que zero");
-        assertThatThrownBy(() -> new ItemDeDesgaste("Pneus", new BigDecimal("450"), 0))
-                .isInstanceOf(RegraDeNegocioException.class)
-                .hasMessageContaining("durabilidade");
-        assertThatThrownBy(() -> new ItemDeDesgaste(" ", new BigDecimal("450"), 1000))
-                .isInstanceOf(RegraDeNegocioException.class);
-    }
-
-    @Test
-    void custoPorKmDoItemUsaSeisCasasAntesDaSoma() {
-        assertThat(new ItemDeDesgaste("Revisão", new BigDecimal("200"), 6_000).custoPorKm())
-                .isEqualByComparingTo("0.033333");
     }
 
     @Test

@@ -30,6 +30,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:-segredo-local-do-docker-compose-troque-em-producao}
       ORS_API_KEY: ${ORS_API_KEY:-}
       MAPA_PROVEDOR: ${MAPA_PROVEDOR:-auto}
+      DESGASTE_MOTO_POR_KM: ${DESGASTE_MOTO_POR_KM:-0.20}
+      DESGASTE_CARRO_POR_KM: ${DESGASTE_CARRO_POR_KM:-0.30}
       CORS_ORIGENS: http://localhost:3000,http://localhost:5173
     ports:
       - "8080:8080"

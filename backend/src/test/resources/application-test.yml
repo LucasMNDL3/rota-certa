@@ -6,6 +6,9 @@ rotacerta:
     segredo: segredo-exclusivo-dos-testes-de-integracao-0123456789
   mapa:
     provedor: simulado
+  desgaste:
+    moto-por-km: 0.20
+    carro-por-km: 0.30
 
 logging:
   level:

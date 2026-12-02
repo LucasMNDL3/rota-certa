@@ -53,6 +53,11 @@ rotacerta:
   cors:
     origens: ${CORS_ORIGENS:http://localhost:5173,http://localhost:3000}
 
+  desgaste:
+    # Média de desgaste por km (manutenção, pneus e desvalorização). Fontes em docs/adr/0009.
+    moto-por-km: ${DESGASTE_MOTO_POR_KM:0.20}
+    carro-por-km: ${DESGASTE_CARRO_POR_KM:0.30}
+
   mapa:
     # auto = OpenRouteService se ORS_API_KEY estiver definida; caso contrário, provedor simulado
     provedor: ${MAPA_PROVEDOR:auto}

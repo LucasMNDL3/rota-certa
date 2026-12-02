@@ -21,6 +21,7 @@ import br.com.rotacerta.mapa.dominio.PerfilDeRota;
 import br.com.rotacerta.mapa.dominio.Trajeto;
 import br.com.rotacerta.veiculo.aplicacao.VeiculoServico;
 import br.com.rotacerta.veiculo.dominio.DadosVeiculo;
+import br.com.rotacerta.veiculo.dominio.TabelaDeDesgaste;
 import br.com.rotacerta.veiculo.dominio.TipoCombustivel;
 import br.com.rotacerta.veiculo.dominio.TipoVeiculo;
 import br.com.rotacerta.veiculo.dominio.Veiculo;
@@ -57,7 +58,7 @@ class CorridaServicoTest {
     @BeforeEach
     void configurar() {
         servico = new CorridaServico(repositorio, jornadaServico, veiculoServico, servicoDeRotas,
-                Clock.fixed(AGORA, ZoneOffset.UTC));
+                new TabelaDeDesgaste(new BigDecimal("0.20"), new BigDecimal("0.30")), Clock.fixed(AGORA, ZoneOffset.UTC));
     }
 
     private static Veiculo motoFlex() {
@@ -87,6 +88,10 @@ class CorridaServicoTest {
         assertThat(simulada.veiculoId()).isEqualTo(moto.id());
         assertThat(simulada.percurso().modo()).isEqualTo(ModoDistancia.MANUAL);
         assertThat(simulada.custo().valor()).isEqualByComparingTo("1.22");
+        // Média de desgaste da moto: 7,4 × 0,20 = R$ 1,48
+        assertThat(simulada.parametros().custoDesgastePorKm()).isEqualByComparingTo("0.20");
+        assertThat(simulada.custoDesgaste()).isEqualByComparingTo("1.48");
+        assertThat(simulada.custoTotal()).isEqualByComparingTo("2.70");
         verifyNoInteractions(servicoDeRotas, repositorio);
     }
 

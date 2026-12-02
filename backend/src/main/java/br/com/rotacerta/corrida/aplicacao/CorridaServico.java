@@ -16,6 +16,7 @@ import br.com.rotacerta.mapa.dominio.LocalEncontrado;
 import br.com.rotacerta.mapa.dominio.PerfilDeRota;
 import br.com.rotacerta.mapa.dominio.Trajeto;
 import br.com.rotacerta.veiculo.aplicacao.VeiculoServico;
+import br.com.rotacerta.veiculo.dominio.TabelaDeDesgaste;
 import br.com.rotacerta.veiculo.dominio.TipoCombustivel;
 import br.com.rotacerta.veiculo.dominio.TipoVeiculo;
 import br.com.rotacerta.veiculo.dominio.Veiculo;
@@ -35,14 +36,17 @@ public class CorridaServico {
     private final JornadaServico jornadaServico;
     private final VeiculoServico veiculoServico;
     private final ServicoDeRotas servicoDeRotas;
+    private final TabelaDeDesgaste tabelaDeDesgaste;
     private final Clock relogio;
 
     public CorridaServico(CorridaRepositorio repositorio, JornadaServico jornadaServico,
-                          VeiculoServico veiculoServico, ServicoDeRotas servicoDeRotas, Clock relogio) {
+                          VeiculoServico veiculoServico, ServicoDeRotas servicoDeRotas,
+                          TabelaDeDesgaste tabelaDeDesgaste, Clock relogio) {
         this.repositorio = repositorio;
         this.jornadaServico = jornadaServico;
         this.veiculoServico = veiculoServico;
         this.servicoDeRotas = servicoDeRotas;
+        this.tabelaDeDesgaste = tabelaDeDesgaste;
         this.relogio = relogio;
     }
 
@@ -93,7 +97,7 @@ public class CorridaServico {
         TipoCombustivel combustivel = comando.combustivel() != null ? comando.combustivel() : jornada.combustivel();
         BigDecimal precoLitro = comando.precoLitro() != null ? comando.precoLitro() : jornada.precoLitro();
         ParametrosDeCusto parametros = new ParametrosDeCusto(combustivel, precoLitro, veiculo.consumoPara(combustivel),
-                veiculo.custoDesgastePorKm());
+                tabelaDeDesgaste.porKm(veiculo.tipo()));
 
         Percurso percurso = comando.distanciaManual()
                 ? Percurso.manual(comando.origem(), comando.destino(), comando.distanciaKm())

@@ -4,6 +4,8 @@ import br.com.rotacerta.compartilhado.seguranca.IdEntregador;
 import br.com.rotacerta.veiculo.adaptador.web.VeiculoDtos.VeiculoRequest;
 import br.com.rotacerta.veiculo.adaptador.web.VeiculoDtos.VeiculoResponse;
 import br.com.rotacerta.veiculo.aplicacao.VeiculoServico;
+import br.com.rotacerta.veiculo.dominio.TabelaDeDesgaste;
+import br.com.rotacerta.veiculo.dominio.Veiculo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -29,29 +31,35 @@ import org.springframework.web.bind.annotation.RestController;
 class VeiculoController {
 
     private final VeiculoServico servico;
+    private final TabelaDeDesgaste tabelaDeDesgaste;
 
-    VeiculoController(VeiculoServico servico) {
+    VeiculoController(VeiculoServico servico, TabelaDeDesgaste tabelaDeDesgaste) {
         this.servico = servico;
+        this.tabelaDeDesgaste = tabelaDeDesgaste;
+    }
+
+    private VeiculoResponse resposta(Veiculo veiculo) {
+        return VeiculoResponse.de(veiculo, tabelaDeDesgaste);
     }
 
     @GetMapping
     @Operation(summary = "Lista os veículos do entregador")
     List<VeiculoResponse> listar(@IdEntregador UUID entregadorId,
                                  @RequestParam(defaultValue = "false") boolean incluirInativos) {
-        return servico.listar(entregadorId, incluirInativos).stream().map(VeiculoResponse::de).toList();
+        return servico.listar(entregadorId, incluirInativos).stream().map(this::resposta).toList();
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Busca um veículo")
     VeiculoResponse buscar(@IdEntregador UUID entregadorId, @PathVariable UUID id) {
-        return VeiculoResponse.de(servico.buscar(entregadorId, id));
+        return resposta(servico.buscar(entregadorId, id));
     }
 
     @PostMapping
     @Operation(summary = "Cadastra um veículo")
     ResponseEntity<VeiculoResponse> cadastrar(@IdEntregador UUID entregadorId,
                                               @Valid @RequestBody VeiculoRequest requisicao) {
-        VeiculoResponse criado = VeiculoResponse.de(servico.cadastrar(entregadorId, requisicao.paraDominio()));
+        VeiculoResponse criado = resposta(servico.cadastrar(entregadorId, requisicao.paraDominio()));
         return ResponseEntity.created(URI.create("/api/veiculos/" + criado.id())).body(criado);
     }
 
@@ -59,7 +67,7 @@ class VeiculoController {
     @Operation(summary = "Atualiza um veículo")
     VeiculoResponse atualizar(@IdEntregador UUID entregadorId, @PathVariable UUID id,
                               @Valid @RequestBody VeiculoRequest requisicao) {
-        return VeiculoResponse.de(servico.atualizar(entregadorId, id, requisicao.paraDominio()));
+        return resposta(servico.atualizar(entregadorId, id, requisicao.paraDominio()));
     }
 
     @DeleteMapping("/{id}")
@@ -72,6 +80,6 @@ class VeiculoController {
     @PostMapping("/{id}/reativacao")
     @Operation(summary = "Reativa um veículo desativado")
     VeiculoResponse reativar(@IdEntregador UUID entregadorId, @PathVariable UUID id) {
-        return VeiculoResponse.de(servico.reativar(entregadorId, id));
+        return resposta(servico.reativar(entregadorId, id));
     }
 }
