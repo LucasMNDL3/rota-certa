@@ -1,0 +1,51 @@
+# Sobe o sistema completo: docker compose up --build
+# Frontend: http://localhost:3000   API: http://localhost:8080   Swagger: http://localhost:8080/swagger-ui.html
+# Variáveis opcionais no arquivo .env (veja .env.example).
+
+name: rotacerta
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: rotacerta
+      POSTGRES_USER: rotacerta
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-rotacerta}
+    ports:
+      - "5432:5432"
+    volumes:
+      - dados-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rotacerta -d rotacerta"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/rotacerta
+      DATABASE_USERNAME: rotacerta
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-rotacerta}
+      JWT_SECRET: ${JWT_SECRET:-segredo-local-do-docker-compose-troque-em-producao}
+      ORS_API_KEY: ${ORS_API_KEY:-}
+      MAPA_PROVEDOR: ${MAPA_PROVEDOR:-auto}
+      CORS_ORIGENS: http://localhost:3000,http://localhost:5173
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    environment:
+      BACKEND_URL: http://backend:8080
+    ports:
+      - "3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  dados-postgres:
