@@ -41,6 +41,7 @@ O resultado é um painel com o **lucro real** por dia e por período.
 | RF14 | O campo de endereço sugere endereços enquanto o entregador digita (autocomplete). |
 | RF15 | O entregador pode excluir corridas, despesas e jornadas. Excluir uma jornada exclui suas corridas e despesas. |
 | RF16 | O sistema aplica automaticamente em cada corrida uma **média de desgaste por km** conforme o tipo do veículo (moto ou carro). O recibo da corrida mostra essa média e a soma com o combustível. |
+| RF17 | Ao registrar a corrida, o entregador escolhe **qual combustível está usando** entre os que o veículo tem consumo cadastrado (ex.: gasolina ou etanol num flex). O cálculo usa o consumo do veículo nesse combustível. |
 
 ## 4. Regras de negócio
 
@@ -51,7 +52,7 @@ O resultado é um painel com o **lucro real** por dia e por período.
 | RN03 | Existe no máximo **uma jornada por data** para cada entregador. |
 | RN04 | Um veículo precisa ter consumo informado para pelo menos um combustível. O consumo deve estar entre 1 e 100 km/l. |
 | RN05 | Uma corrida usa o veículo informado nela ou, se não informado, o veículo padrão da jornada. Sem nenhum dos dois, a corrida é rejeitada. |
-| RN06 | A corrida usa o combustível e o preço do litro da jornada, a menos que sejam informados na própria corrida. O veículo precisa aceitar esse combustível. |
+| RN06 | A corrida usa o combustível e o preço do litro da jornada, a menos que sejam informados na própria corrida. O veículo precisa ter consumo cadastrado para esse combustível, e o cálculo usa esse consumo. |
 | RN07 | **Fórmula do combustível:** `litros = distância (km) ÷ consumo (km/l)` e `custo = distância × preço do litro ÷ consumo`. Litros são arredondados para 3 casas e reais para 2 casas (arredondamento *half-up*). O custo é calculado a partir do valor exato, não dos litros já arredondados. |
 | RN08 | A corrida **guarda uma cópia** (snapshot) do consumo, do combustível e do preço usados no cálculo. Alterar o veículo ou a jornada depois **não muda** o custo de corridas já registradas. ([ADR 0005](adr/0005-snapshot-de-custos-na-corrida.md)) |
 | RN09 | Veículos não são apagados, apenas desativados, porque corridas antigas fazem referência a eles. Veículos desativados não podem receber novas corridas. |
@@ -63,6 +64,7 @@ O resultado é um painel com o **lucro real** por dia e por período.
 | RN15 | Uma despesa da categoria **Outros** precisa de descrição, para o entregador saber depois do que se tratava. |
 | RN16 | **Média de desgaste por km:** R$ 0,20 para moto e R$ 0,30 para carro. Cobre manutenção (óleo, revisões, freios, relação), pneus e desvalorização; não cobre seguro nem IPVA. Os valores são configuráveis (`DESGASTE_MOTO_POR_KM`, `DESGASTE_CARRO_POR_KM`). Fontes em [ADR 0009](adr/0009-desgaste-por-media-por-tipo-de-veiculo.md). |
 | RN17 | **Desgaste da corrida** = distância × média de desgaste por km do tipo do veículo, arredondado para 2 casas. A média usada fica guardada na corrida (snapshot, RN08). **Custo da corrida** = combustível + desgaste, e o saldo da corrida é o valor recebido menos esse custo. |
+| RN18 | O preço do litro da jornada vale só para o combustível da jornada. Se a corrida usar outro combustível, o preço do litro dele precisa ser informado na corrida; sem ele, a corrida é recusada. |
 
 ### Exemplo de cálculo (RN07)
 

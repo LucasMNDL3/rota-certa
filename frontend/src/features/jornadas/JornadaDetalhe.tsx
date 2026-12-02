@@ -121,7 +121,12 @@ export function JornadaDetalhe({ jornada, titulo }: { jornada: Jornada; titulo?:
           ) : corridas.data.length === 0 ? (
             <p className="text-asfalto-suave">Nenhuma corrida ainda. Registre a primeira para ver o custo do dia.</p>
           ) : (
-            <ListaCorridas jornadaId={jornada.id} corridas={corridas.data} veiculos={veiculos.data ?? []} />
+            <ListaCorridas
+              jornadaId={jornada.id}
+              combustivelJornada={jornada.combustivel}
+              corridas={corridas.data}
+              veiculos={veiculos.data ?? []}
+            />
           )}
         </div>
       </section>

@@ -4,16 +4,26 @@ import { useState } from 'react'
 import { mensagemDeErro } from '../../api/cliente'
 import { api, chaves } from '../../api/endpoints'
 import { Aviso, Botao, Campo } from '../../components/ui'
-import { enderecoCurto, formatarDuracao, formatarKm, formatarMoeda, lerDecimal, paraCampo } from '../../lib/formatar'
-import type { Corrida, Veiculo } from '../../types/api'
+import {
+  NOMES_COMBUSTIVEL,
+  enderecoCurto,
+  formatarDuracao,
+  formatarKm,
+  formatarMoeda,
+  formatarPrecoLitro,
+  lerDecimal,
+  paraCampo,
+} from '../../lib/formatar'
+import type { Corrida, TipoCombustivel, Veiculo } from '../../types/api'
 
 interface Props {
   jornadaId: string
+  combustivelJornada: TipoCombustivel
   corridas: Corrida[]
   veiculos: Veiculo[]
 }
 
-export function ListaCorridas({ jornadaId, corridas, veiculos }: Props) {
+export function ListaCorridas({ jornadaId, combustivelJornada, corridas, veiculos }: Props) {
   const variosVeiculos = new Set(corridas.map((c) => c.veiculoId)).size > 1
   const apelidos = new Map(veiculos.map((v) => [v.id, v.apelido]))
 
@@ -25,13 +35,24 @@ export function ListaCorridas({ jornadaId, corridas, veiculos }: Props) {
           jornadaId={jornadaId}
           corrida={corrida}
           veiculo={variosVeiculos ? apelidos.get(corrida.veiculoId) : undefined}
+          outroCombustivel={corrida.combustivel !== combustivelJornada}
         />
       ))}
     </ol>
   )
 }
 
-function ItemCorrida({ jornadaId, corrida, veiculo }: { jornadaId: string; corrida: Corrida; veiculo?: string }) {
+function ItemCorrida({
+  jornadaId,
+  corrida,
+  veiculo,
+  outroCombustivel,
+}: {
+  jornadaId: string
+  corrida: Corrida
+  veiculo?: string
+  outroCombustivel: boolean
+}) {
   const queryClient = useQueryClient()
   const [editando, setEditando] = useState(false)
   const origem = enderecoCurto(corrida.origem?.endereco)
@@ -81,6 +102,11 @@ function ItemCorrida({ jornadaId, corrida, veiculo }: { jornadaId: string; corri
             {corrida.custoDesgaste > 0 && (
               <span>
                 combustível {formatarMoeda(corrida.custoCombustivel)} + desgaste {formatarMoeda(corrida.custoDesgaste)}
+              </span>
+            )}
+            {outroCombustivel && (
+              <span>
+                {NOMES_COMBUSTIVEL[corrida.combustivel]} a {formatarPrecoLitro(corrida.precoLitro)}
               </span>
             )}
             {corrida.plataforma && <span>{corrida.plataforma}</span>}

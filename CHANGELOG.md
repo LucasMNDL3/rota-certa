@@ -2,6 +2,18 @@
 
 Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.4.0] - 2026-12-02
+
+### Adicionado
+
+- Escolha do combustível na hora de registrar a corrida, entre os que o veículo tem consumo cadastrado. O cálculo usa o consumo do veículo nesse combustível (RF17).
+- Quando o combustível da corrida é diferente do da jornada, a tela pede o preço do litro dele, já sugerindo o último preço usado.
+- O visor do recibo mostra qual combustível foi usado (ex.: "Preço do etanol") e a lista de corridas indica as que usaram outro combustível.
+
+### Alterado
+
+- Corrida com combustível diferente do da jornada e sem preço do litro passa a ser recusada (RN18). Antes, o preço da jornada era aplicado a outro combustível.
+
 ## [0.3.0] - 2026-12-02
 
 ### Alterado

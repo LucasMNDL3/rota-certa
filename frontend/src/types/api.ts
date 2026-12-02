@@ -104,6 +104,10 @@ export interface Corrida {
 
 export interface CorridaEntrada {
   veiculoId?: string | null
+  /** Nulo = combustível da jornada */
+  combustivel?: TipoCombustivel | null
+  /** Obrigatório quando o combustível é diferente do da jornada (RN18) */
+  precoLitro?: number | null
   origem?: string | null
   destino?: string | null
   distanciaKm?: number | null

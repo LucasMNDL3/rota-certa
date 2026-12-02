@@ -134,6 +134,32 @@ class CorridaServicoTest {
     }
 
     @Test
+    void combustivelDiferenteDoDaJornadaExigePrecoNaCorrida() {
+        Veiculo moto = motoFlex();
+        Jornada jornada = jornada(moto.id());
+        when(jornadaServico.buscar(ENTREGADOR, jornada.id())).thenReturn(jornada);
+        when(veiculoServico.buscar(ENTREGADOR, moto.id())).thenReturn(moto);
+
+        assertThatThrownBy(() -> servico.simular(ENTREGADOR, jornada.id(), new RegistrarCorridaComando(
+                null, null, null, new BigDecimal("10"), TipoCombustivel.ETANOL, null, DetalhesCorrida.VAZIO)))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Informe o preço do litro de etanol: a jornada está com gasolina.");
+    }
+
+    @Test
+    void mesmoCombustivelDaJornadaUsaOPrecoDaJornada() {
+        Veiculo moto = motoFlex();
+        Jornada jornada = jornada(moto.id());
+        when(jornadaServico.buscar(ENTREGADOR, jornada.id())).thenReturn(jornada);
+        when(veiculoServico.buscar(ENTREGADOR, moto.id())).thenReturn(moto);
+
+        Corrida corrida = servico.simular(ENTREGADOR, jornada.id(), new RegistrarCorridaComando(
+                null, null, null, new BigDecimal("10"), TipoCombustivel.GASOLINA, null, DetalhesCorrida.VAZIO));
+
+        assertThat(corrida.parametros().precoLitro()).isEqualByComparingTo("6.29");
+    }
+
+    @Test
     void semVeiculoNaCorridaNemNaJornadaFalha() {
         Jornada jornada = jornada(null);
         when(jornadaServico.buscar(ENTREGADOR, jornada.id())).thenReturn(jornada);

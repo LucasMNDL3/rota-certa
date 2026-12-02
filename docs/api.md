@@ -59,6 +59,15 @@ POST /api/jornadas
 
 POST /api/jornadas/{id}/corridas
 { "origem": "Praça Cívica, Goiânia", "destino": "Rua T-63, Setor Bueno, Goiânia", "valorRecebido": 12.00, "plataforma": "iFood" }
+
+POST /api/jornadas/{id}/corridas
+{ "distanciaKm": 17, "combustivel": "ETANOL", "precoLitro": 4.49, "valorRecebido": 20.00 }
+```
+
+`combustivel` e `precoLitro` são opcionais: sem eles vale o que está na jornada. Se `combustivel` for diferente do da jornada, `precoLitro` é obrigatório (RN18); sem ele a resposta é `422`:
+
+```json
+{ "status": 422, "title": "Regra de negócio violada", "detail": "Informe o preço do litro de etanol: a jornada está com gasolina." }
 ```
 
 Resposta da corrida (resumida):

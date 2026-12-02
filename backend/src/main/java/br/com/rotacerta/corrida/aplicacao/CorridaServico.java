@@ -95,7 +95,7 @@ public class CorridaServico {
         Veiculo veiculo = escolherVeiculo(entregadorId, jornada, comando.veiculoId());
 
         TipoCombustivel combustivel = comando.combustivel() != null ? comando.combustivel() : jornada.combustivel();
-        BigDecimal precoLitro = comando.precoLitro() != null ? comando.precoLitro() : jornada.precoLitro();
+        BigDecimal precoLitro = precoDoLitro(comando, jornada, combustivel);
         ParametrosDeCusto parametros = new ParametrosDeCusto(combustivel, precoLitro, veiculo.consumoPara(combustivel),
                 tabelaDeDesgaste.porKm(veiculo.tipo()));
 
@@ -105,6 +105,22 @@ public class CorridaServico {
 
         return Corrida.registrar(entregadorId, jornada.id(), veiculo.id(), percurso, parametros,
                 comando.detalhes(), relogio.instant());
+    }
+
+    /**
+     * Preço informado na corrida ou, se não informado, o da jornada (RN06). O preço da jornada só vale
+     * para o combustível da jornada: com outro combustível, o preço precisa vir na corrida (RN18).
+     */
+    private static BigDecimal precoDoLitro(RegistrarCorridaComando comando, Jornada jornada,
+                                           TipoCombustivel combustivel) {
+        if (comando.precoLitro() != null) {
+            return comando.precoLitro();
+        }
+        if (combustivel != jornada.combustivel()) {
+            throw new RegraDeNegocioException("Informe o preço do litro de %s: a jornada está com %s."
+                    .formatted(combustivel.descricao(), jornada.combustivel().descricao()));
+        }
+        return jornada.precoLitro();
     }
 
     /** Veículo da corrida ou, se não informado, o padrão da jornada (RN05). */

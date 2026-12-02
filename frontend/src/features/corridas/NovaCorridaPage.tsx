@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router'
 import { z } from 'zod'
@@ -20,16 +20,28 @@ import {
   formatarMoeda,
   formatarPrecoLitro,
   lerDecimal,
+  paraCampo,
 } from '../../lib/formatar'
 import { decimal, decimalOuNulo, textoOuNulo } from '../../lib/validacao'
-import type { Corrida, CorridaEntrada, TipoVeiculo } from '../../types/api'
+import { guardarUltimoPreco, lerUltimoPreco } from '../../lib/precosLitro'
+import type { Corrida, CorridaEntrada, TipoCombustivel, TipoVeiculo, Veiculo } from '../../types/api'
 import { CampoEndereco } from './CampoEndereco'
 
 const PLATAFORMAS = ['iFood', '99Food', 'Rappi', 'Lalamove', 'Loggi', 'Particular']
+const COMBUSTIVEIS: TipoCombustivel[] = ['GASOLINA', 'ETANOL', 'DIESEL', 'GNV']
+const tipoCombustivel = z.enum(['GASOLINA', 'ETANOL', 'DIESEL', 'GNV'])
+
+/** Combustíveis com consumo cadastrado no veículo, na ordem padrão. */
+const combustiveisDo = (veiculo: Veiculo | undefined) =>
+  veiculo ? COMBUSTIVEIS.filter((c) => veiculo.consumos[c] != null) : []
 
 const esquema = z
   .object({
     veiculoId: z.string().min(1, 'Escolha o veículo.'),
+    combustivel: tipoCombustivel,
+    /** Combustível da jornada; não aparece na tela, serve para validar o preço (RN18) */
+    combustivelJornada: tipoCombustivel,
+    precoLitro: z.string(),
     modo: z.enum(['endereco', 'manual']),
     origem: z.string().max(300),
     destino: z.string().max(300),
@@ -39,6 +51,12 @@ const esquema = z
     observacao: z.string().max(500),
   })
   .superRefine((valores, contexto) => {
+    if (valores.combustivel !== valores.combustivelJornada) {
+      const preco = lerDecimal(valores.precoLitro)
+      if (Number.isNaN(preco) || preco <= 0 || preco > 50) {
+        contexto.addIssue({ code: 'custom', path: ['precoLitro'], message: 'Informe o preço do litro, como 4,49.' })
+      }
+    }
     if (valores.modo === 'endereco') {
       if (!valores.origem.trim()) contexto.addIssue({ code: 'custom', path: ['origem'], message: 'Informe de onde saiu.' })
       if (!valores.destino.trim()) contexto.addIssue({ code: 'custom', path: ['destino'], message: 'Informe para onde foi.' })
@@ -54,8 +72,11 @@ type ValoresForm = z.infer<typeof esquema>
 
 function paraEntrada(valores: ValoresForm): CorridaEntrada {
   const manual = valores.modo === 'manual'
+  const outroCombustivel = valores.combustivel !== valores.combustivelJornada
   return {
     veiculoId: valores.veiculoId,
+    combustivel: valores.combustivel,
+    precoLitro: outroCombustivel ? lerDecimal(valores.precoLitro) : null,
     origem: textoOuNulo(valores.origem),
     destino: textoOuNulo(valores.destino),
     distanciaKm: manual ? lerDecimal(valores.distanciaKm) : null,
@@ -89,6 +110,9 @@ export function NovaCorridaPage() {
     resolver: zodResolver(esquema),
     defaultValues: {
       veiculoId: '',
+      combustivel: 'GASOLINA',
+      combustivelJornada: 'GASOLINA',
+      precoLitro: '',
       modo: 'endereco',
       origem: '',
       destino: '',
@@ -99,14 +123,55 @@ export function NovaCorridaPage() {
     },
   })
 
-  // Preenche o veículo padrão da jornada assim que os dados chegam
+  const corridasDaJornada = useQuery({
+    queryKey: chaves.corridas(jornadaId),
+    queryFn: () => api.corridas.listar(jornadaId),
+  })
+
+  // Preço sugerido para um combustível: o da última corrida da jornada com ele, ou o último usado neste navegador
+  const sugerirPreco = useCallback(
+    (combustivel: TipoCombustivel): string => {
+      const daJornada = [...(corridasDaJornada.data ?? [])].reverse().find((c) => c.combustivel === combustivel)
+      return paraCampo(daJornada?.precoLitro ?? lerUltimoPreco(combustivel))
+    },
+    [corridasDaJornada.data],
+  )
+
+  // Preenche veículo e combustível padrão da jornada assim que os dados chegam
   useEffect(() => {
     if (jornada.data && veiculos.data && !getValues('veiculoId')) {
       const padraoAtivo = veiculos.data.some((v) => v.id === jornada.data.veiculoPadraoId)
       const padrao = padraoAtivo ? jornada.data.veiculoPadraoId! : (veiculos.data[0]?.id ?? '')
-      reset({ ...getValues(), veiculoId: padrao })
+      const aceitos = combustiveisDo(veiculos.data.find((v) => v.id === padrao))
+      const combustivel = aceitos.includes(jornada.data.combustivel) ? jornada.data.combustivel : (aceitos[0] ?? jornada.data.combustivel)
+      reset({
+        ...getValues(),
+        veiculoId: padrao,
+        combustivel,
+        combustivelJornada: jornada.data.combustivel,
+        precoLitro: combustivel === jornada.data.combustivel ? '' : sugerirPreco(combustivel),
+      })
     }
-  }, [jornada.data, veiculos.data, getValues, reset])
+  }, [jornada.data, veiculos.data, getValues, reset, sugerirPreco])
+
+  const escolherCombustivel = useCallback(
+    (combustivel: TipoCombustivel) => {
+      setValue('combustivel', combustivel)
+      setValue('precoLitro', combustivel === getValues('combustivelJornada') ? '' : sugerirPreco(combustivel))
+    },
+    [setValue, getValues, sugerirPreco],
+  )
+
+  // Ao trocar de veículo, troca também o combustível se o novo veículo não aceitar o atual
+  const veiculoId = watch('veiculoId')
+  const combustivelEscolhido = watch('combustivel')
+  const aceitosPeloVeiculo = combustiveisDo(veiculos.data?.find((v) => v.id === veiculoId))
+  useEffect(() => {
+    if (aceitosPeloVeiculo.length > 0 && !aceitosPeloVeiculo.includes(combustivelEscolhido)) {
+      const jornadaUsa = getValues('combustivelJornada')
+      escolherCombustivel(aceitosPeloVeiculo.includes(jornadaUsa) ? jornadaUsa : aceitosPeloVeiculo[0])
+    }
+  }, [aceitosPeloVeiculo, combustivelEscolhido, getValues, escolherCombustivel])
 
   const simular = useMutation({
     mutationFn: (valores: ValoresForm) => api.corridas.simular(jornadaId, paraEntrada(valores)),
@@ -126,7 +191,8 @@ export function NovaCorridaPage() {
 
   const salvar = useMutation({
     mutationFn: () => api.corridas.registrar(jornadaId, paraEntrada(getValues())),
-    onSuccess: async () => {
+    onSuccess: async (corrida) => {
+      guardarUltimoPreco(corrida.combustivel, corrida.precoLitro)
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: chaves.corridas(jornadaId) }),
         queryClient.invalidateQueries({ queryKey: chaves.resumoJornada(jornadaId) }),
@@ -163,8 +229,7 @@ export function NovaCorridaPage() {
       </Link>
       <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Nova corrida</h1>
       <p className="mt-1 text-asfalto-suave">
-        {NOMES_COMBUSTIVEL[jornada.data.combustivel]} a {formatarPrecoLitro(jornada.data.precoLitro)} o litro, como
-        definido na jornada.
+        Jornada com {NOMES_COMBUSTIVEL[jornada.data.combustivel].toLowerCase()} a {formatarPrecoLitro(jornada.data.precoLitro)} o litro.
       </p>
 
       <form
@@ -179,6 +244,27 @@ export function NovaCorridaPage() {
             </option>
           ))}
         </Selecao>
+
+        {(aceitosPeloVeiculo.length > 1 || combustivelEscolhido !== jornada.data.combustivel) && (
+          <Opcoes
+            rotulo="Combustível desta corrida"
+            opcoes={aceitosPeloVeiculo.map((c) => ({ valor: c, nome: NOMES_COMBUSTIVEL[c] }))}
+            valor={combustivelEscolhido}
+            aoMudar={escolherCombustivel}
+          />
+        )}
+
+        {combustivelEscolhido !== jornada.data.combustivel && (
+          <Campo
+            rotulo={`Preço do litro de ${NOMES_COMBUSTIVEL[combustivelEscolhido].toLowerCase()}`}
+            prefixo="R$"
+            inputMode="decimal"
+            placeholder="4,49"
+            dica={`A jornada está com ${NOMES_COMBUSTIVEL[jornada.data.combustivel].toLowerCase()}. Informe quanto pagou neste combustível.`}
+            erro={errors.precoLitro?.message}
+            {...register('precoLitro')}
+          />
+        )}
 
         <Controller
           control={control}
@@ -293,6 +379,12 @@ export function NovaCorridaPage() {
 }
 
 const NOME_MEDIA: Record<TipoVeiculo, string> = { MOTO: 'média de moto', CARRO: 'média de carro' }
+const ROTULO_PRECO: Record<TipoCombustivel, string> = {
+  GASOLINA: 'Preço da gasolina',
+  ETANOL: 'Preço do etanol',
+  DIESEL: 'Preço do diesel',
+  GNV: 'Preço do GNV',
+}
 
 function Previa({ corrida, tipoVeiculo }: { corrida: Corrida; tipoVeiculo?: TipoVeiculo }) {
   return (
@@ -310,7 +402,7 @@ function Previa({ corrida, tipoVeiculo }: { corrida: Corrida; tipoVeiculo?: Tipo
         leituras={[
           { rotulo: 'Distância', unidade: 'km', valor: corrida.distanciaKm, casas: 2, inteiros: 3, acessivel: formatarKm(corrida.distanciaKm) },
           { rotulo: 'Litros', unidade: 'L', valor: corrida.litros, casas: 3, inteiros: 2, acessivel: formatarLitros(corrida.litros) },
-          { rotulo: 'Preço do litro', unidade: 'R$', valor: corrida.precoLitro, casas: 3, inteiros: 2, acessivel: formatarPrecoLitro(corrida.precoLitro) },
+          { rotulo: ROTULO_PRECO[corrida.combustivel], unidade: 'R$', valor: corrida.precoLitro, casas: 3, inteiros: 2, acessivel: formatarPrecoLitro(corrida.precoLitro) },
         ]}
       />
       <dl className="grid gap-2 rounded-lg border border-linha bg-white p-4">

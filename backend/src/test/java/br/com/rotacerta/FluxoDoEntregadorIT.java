@@ -181,6 +181,38 @@ class FluxoDoEntregadorIT extends IntegracaoBase {
     }
 
     @Test
+    void corridaComEtanolNumaJornadaDeGasolinaUsaOConsumoEOPrecoDoEtanol() throws Exception {
+        String token = novoEntregador();
+        String carro = mvc.perform(comJson(post("/api/veiculos"), token, """
+                        {"apelido": "Onix flex", "tipo": "CARRO", "consumos": {"GASOLINA": 12.5, "ETANOL": 8.5}}
+                        """))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String jornada = mvc.perform(comJson(post("/api/jornadas"), token, """
+                        {"data": "2026-12-04", "veiculoPadraoId": "%s", "combustivel": "GASOLINA", "precoLitro": 6.29}
+                        """.formatted(ler(carro).get("id").asText())))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String corridas = "/api/jornadas/" + ler(jornada).get("id").asText() + "/corridas";
+
+        // Sem preço do etanol, a corrida é recusada (RN18)
+        mvc.perform(comJson(post(corridas), token, "{\"distanciaKm\": 17, \"combustivel\": \"ETANOL\"}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.detail").value("Informe o preço do litro de etanol: a jornada está com gasolina."));
+
+        // 17 km ÷ 8,5 km/l = 2 L de etanol a R$ 4,49 = R$ 8,98
+        mvc.perform(comJson(post(corridas), token, """
+                        {"distanciaKm": 17, "combustivel": "ETANOL", "precoLitro": 4.49}
+                        """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.combustivel").value("ETANOL"))
+                .andExpect(jsonPath("$.consumoKmPorLitro").value(8.5))
+                .andExpect(jsonPath("$.precoLitro").value(4.49))
+                .andExpect(jsonPath("$.litros").value(2.0))
+                .andExpect(jsonPath("$.custoCombustivel").value(8.98));
+    }
+
+    @Test
     void veiculoPrecisaAceitarOCombustivelDaJornada() throws Exception {
         String token = novoEntregador();
         String veiculo = mvc.perform(comJson(post("/api/veiculos"), token, MOTO))
