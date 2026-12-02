@@ -2,6 +2,14 @@
 
 Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.2.0] - 2026-12-02
+
+### Adicionado
+
+- Itens de desgaste no cadastro do veículo (pneus, óleo, relação, revisão, freios, desvalorização ou qualquer outro), com custo para repor e durabilidade em km. O sistema calcula o custo de desgaste por km ([ADR 0008](docs/adr/0008-custo-de-desgaste-por-itens.md)).
+- Cada corrida soma o desgaste ao combustível e guarda a taxa usada. Saldo da corrida, lucro do dia, custo por km e relatórios passam a incluir o desgaste.
+- Migração `V2__custo_de_desgaste.sql`. Corridas antigas ficam com desgaste zero.
+
 ## [0.1.1] - 2026-12-02
 
 ### Corrigido

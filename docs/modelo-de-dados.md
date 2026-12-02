@@ -9,6 +9,7 @@ erDiagram
     ENTREGADOR ||--o{ VEICULO : possui
     ENTREGADOR ||--o{ JORNADA : trabalha
     VEICULO ||--|{ VEICULO_CONSUMO : "consome"
+    VEICULO ||--o{ VEICULO_ITEM_DESGASTE : "se desgasta em"
     VEICULO |o--o{ JORNADA : "é padrão de"
     JORNADA ||--o{ CORRIDA : contém
     JORNADA ||--o{ DESPESA : contém
@@ -38,6 +39,13 @@ erDiagram
         varchar combustivel PK "GASOLINA | ETANOL | DIESEL | GNV"
         numeric km_por_litro
     }
+    VEICULO_ITEM_DESGASTE {
+        uuid veiculo_id PK,FK
+        int posicao PK
+        varchar nome
+        numeric custo
+        int durabilidade_km
+    }
     JORNADA {
         uuid id PK
         uuid entregador_id FK
@@ -63,6 +71,8 @@ erDiagram
         numeric consumo_km_por_litro "snapshot"
         numeric litros
         numeric custo_combustivel
+        numeric custo_desgaste_km "snapshot"
+        numeric custo_desgaste
         numeric valor_recebido
         varchar plataforma
         timestamptz registrada_em
@@ -98,6 +108,9 @@ erDiagram
 | `ativo` | `boolean` | `false` = desativado (RN09). Não existe exclusão física. |
 | `veiculo_consumo.combustivel` | `varchar(20)` | `GASOLINA`, `ETANOL`, `DIESEL` ou `GNV`. Um carro flex tem duas linhas. |
 | `veiculo_consumo.km_por_litro` | `numeric(6,2)` | Entre 1 e 100 (RN04). Para GNV, km por m³. |
+| `veiculo_item_desgaste.posicao` | `integer` | Ordem do item na lista, como o entregador cadastrou |
+| `veiculo_item_desgaste.custo` | `numeric(12,2)` | Quanto custa repor o item. Maior que zero. |
+| `veiculo_item_desgaste.durabilidade_km` | `integer` | A cada quantos km o item é reposto, de 1 a 1.000.000 (RN16) |
 
 ### `jornada`
 
@@ -117,6 +130,8 @@ erDiagram
 | `combustivel`, `preco_litro`, `consumo_km_por_litro` | | **Snapshot** dos valores usados no cálculo (RN08) |
 | `litros` | `numeric(8,3)` | `distancia ÷ consumo` (RN07) |
 | `custo_combustivel` | `numeric(10,2)` | `distancia × preço ÷ consumo` (RN07) |
+| `custo_desgaste_km` | `numeric(8,4)` | **Snapshot** do custo de desgaste por km do veículo (RN16). Zero em corridas anteriores à versão 0.2.0. |
+| `custo_desgaste` | `numeric(10,2)` | `distancia × custo_desgaste_km` (RN17) |
 | `valor_recebido` | `numeric(10,2)` | Opcional (RN11) |
 
 ### `despesa`
