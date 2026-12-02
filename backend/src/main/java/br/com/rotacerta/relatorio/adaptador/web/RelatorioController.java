@@ -64,6 +64,7 @@ class RelatorioController {
             int duracaoMinutos,
             BigDecimal litros,
             BigDecimal custoCombustivel,
+            BigDecimal custoDesgaste,
             BigDecimal despesas,
             Map<CategoriaDespesa, BigDecimal> despesasPorCategoria,
             BigDecimal custoTotal,
@@ -74,7 +75,8 @@ class RelatorioController {
 
         static ResumoFinanceiroResponse de(ResumoFinanceiro resumo) {
             return new ResumoFinanceiroResponse(resumo.quantidadeCorridas(), resumo.distanciaKm(),
-                    resumo.duracaoMinutos(), resumo.litros(), resumo.custoCombustivel(), resumo.despesas(),
+                    resumo.duracaoMinutos(), resumo.litros(), resumo.custoCombustivel(), resumo.custoDesgaste(),
+                    resumo.despesas(),
                     resumo.despesasPorCategoria(), resumo.custoTotal(), resumo.ganhos(), resumo.lucroLiquido(),
                     resumo.custoPorKm(), resumo.ganhoPorKm());
         }

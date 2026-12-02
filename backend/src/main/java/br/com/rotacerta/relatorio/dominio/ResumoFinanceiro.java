@@ -17,7 +17,8 @@ import java.util.function.Function;
  * Consolidação financeira de um conjunto de corridas e despesas (uma jornada ou um período).
  * Soma os valores gravados em cada corrida e nunca recalcula o combustível (RN08).
  *
- * @param custoTotal  combustível + despesas
+ * @param custoDesgaste desgaste do veículo nas corridas (RN17)
+ * @param custoTotal  combustível + desgaste + despesas
  * @param lucroLiquido ganhos − custo total (RN11)
  * @param custoPorKm  custo total ÷ km rodados; nulo quando não há km rodados (RN12)
  * @param ganhoPorKm  ganhos ÷ km rodados; nulo quando não há km rodados
@@ -28,6 +29,7 @@ public record ResumoFinanceiro(
         int duracaoMinutos,
         BigDecimal litros,
         BigDecimal custoCombustivel,
+        BigDecimal custoDesgaste,
         BigDecimal despesas,
         Map<CategoriaDespesa, BigDecimal> despesasPorCategoria,
         BigDecimal custoTotal,
@@ -51,6 +53,7 @@ public record ResumoFinanceiro(
         BigDecimal distancia = somar(listaCorridas, corrida -> corrida.percurso().distanciaKm(), 2);
         BigDecimal litros = somar(listaCorridas, corrida -> corrida.custo().litros(), 3);
         BigDecimal custoCombustivel = somar(listaCorridas, corrida -> corrida.custo().valor(), ESCALA_REAIS);
+        BigDecimal desgaste = somar(listaCorridas, Corrida::custoDesgaste, ESCALA_REAIS);
         BigDecimal ganhos = somar(listaCorridas, Corrida::ganho, ESCALA_REAIS);
         BigDecimal totalDespesas = somar(listaDespesas, Despesa::valor, ESCALA_REAIS);
         int duracao = listaCorridas.stream()
@@ -62,7 +65,7 @@ public record ResumoFinanceiro(
         Map<CategoriaDespesa, BigDecimal> porCategoria = new EnumMap<>(CategoriaDespesa.class);
         listaDespesas.forEach(despesa -> porCategoria.merge(despesa.categoria(), despesa.valor(), BigDecimal::add));
 
-        BigDecimal custoTotal = custoCombustivel.add(totalDespesas);
+        BigDecimal custoTotal = custoCombustivel.add(desgaste).add(totalDespesas);
         BigDecimal lucro = ganhos.subtract(custoTotal);
 
         return new ResumoFinanceiro(
@@ -71,6 +74,7 @@ public record ResumoFinanceiro(
                 duracao,
                 litros,
                 custoCombustivel,
+                desgaste,
                 totalDespesas,
                 porCategoria,
                 custoTotal,

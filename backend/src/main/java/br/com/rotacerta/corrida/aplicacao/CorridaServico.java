@@ -92,7 +92,8 @@ public class CorridaServico {
 
         TipoCombustivel combustivel = comando.combustivel() != null ? comando.combustivel() : jornada.combustivel();
         BigDecimal precoLitro = comando.precoLitro() != null ? comando.precoLitro() : jornada.precoLitro();
-        ParametrosDeCusto parametros = new ParametrosDeCusto(combustivel, precoLitro, veiculo.consumoPara(combustivel));
+        ParametrosDeCusto parametros = new ParametrosDeCusto(combustivel, precoLitro, veiculo.consumoPara(combustivel),
+                veiculo.custoDesgastePorKm());
 
         Percurso percurso = comando.distanciaManual()
                 ? Percurso.manual(comando.origem(), comando.destino(), comando.distanciaKm())

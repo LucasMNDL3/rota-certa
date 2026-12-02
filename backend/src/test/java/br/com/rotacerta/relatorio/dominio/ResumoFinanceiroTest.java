@@ -63,6 +63,25 @@ class ResumoFinanceiroTest {
     }
 
     @Test
+    void desgasteDoVeiculoEntraNoCustoTotalENoLucro() {
+        ParametrosDeCusto comDesgaste = new ParametrosDeCusto(TipoCombustivel.GASOLINA, new BigDecimal("6.29"),
+                new BigDecimal("38"), new BigDecimal("0.1875"));
+        Corrida corrida = Corrida.registrar(ENTREGADOR, JORNADA, UUID.randomUUID(),
+                Percurso.manual(null, null, new BigDecimal("7.4")), comDesgaste,
+                new DetalhesCorrida(new BigDecimal("12.00"), null, null), AGORA);
+
+        ResumoFinanceiro resumo = ResumoFinanceiro.consolidar(List.of(corrida),
+                List.of(despesa(CategoriaDespesa.ALIMENTACAO, "5.00")));
+
+        // combustível 1,22 + desgaste 1,39 + despesas 5,00 = 7,61
+        assertThat(resumo.custoDesgaste()).isEqualByComparingTo("1.39");
+        assertThat(resumo.custoTotal()).isEqualByComparingTo("7.61");
+        assertThat(resumo.lucroLiquido()).isEqualByComparingTo("4.39");
+        // 7,61 ÷ 7,4 = 1,0284 → 1,03
+        assertThat(resumo.custoPorKm()).isEqualByComparingTo("1.03");
+    }
+
+    @Test
     void semCorridasNaoCalculaIndicadoresPorKm() {
         ResumoFinanceiro resumo = ResumoFinanceiro.consolidar(List.of(), List.of(despesa(CategoriaDespesa.LAVAGEM, "20")));
 

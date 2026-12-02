@@ -78,6 +78,12 @@ class CorridaEntity {
     @Column(name = "custo_combustivel", nullable = false, precision = 10, scale = 2)
     private BigDecimal custoCombustivel;
 
+    @Column(name = "custo_desgaste_km", nullable = false, precision = 8, scale = 4)
+    private BigDecimal custoDesgasteKm;
+
+    @Column(name = "custo_desgaste", nullable = false, precision = 10, scale = 2)
+    private BigDecimal custoDesgaste;
+
     @Column(name = "valor_recebido", precision = 10, scale = 2)
     private BigDecimal valorRecebido;
 
@@ -121,6 +127,8 @@ class CorridaEntity {
         entity.consumoKmPorLitro = corrida.parametros().consumoKmPorLitro();
         entity.litros = corrida.custo().litros();
         entity.custoCombustivel = corrida.custo().valor();
+        entity.custoDesgasteKm = corrida.parametros().custoDesgastePorKm();
+        entity.custoDesgaste = corrida.custoDesgaste();
 
         entity.valorRecebido = corrida.detalhes().valorRecebido();
         entity.plataforma = corrida.detalhes().plataforma();
@@ -135,8 +143,9 @@ class CorridaEntity {
                 ponto(destinoEndereco, destinoLatitude, destinoLongitude),
                 distanciaKm, duracaoMinutos, modoDistancia);
         return Corrida.reconstituir(id, entregadorId, jornadaId, veiculoId, percurso,
-                new ParametrosDeCusto(combustivel, precoLitro, consumoKmPorLitro),
+                new ParametrosDeCusto(combustivel, precoLitro, consumoKmPorLitro, custoDesgasteKm),
                 new CustoCombustivel(litros, custoCombustivel),
+                custoDesgaste,
                 new DetalhesCorrida(valorRecebido, plataforma, observacao),
                 registradaEm);
     }

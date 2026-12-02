@@ -51,9 +51,10 @@ class CorridaTest {
 
         Corrida corrida = Corrida.reconstituir(UUID.randomUUID(), ENTREGADOR, JORNADA, VEICULO,
                 Percurso.manual(null, null, new BigDecimal("7.4")), GASOLINA_MOTO, gravado,
-                DetalhesCorrida.VAZIO, AGORA);
+                new BigDecimal("0.50"), DetalhesCorrida.VAZIO, AGORA);
 
         assertThat(corrida.custo()).isEqualTo(gravado);
+        assertThat(corrida.custoDesgaste()).isEqualByComparingTo("0.50");
     }
 
     @Test
@@ -67,6 +68,39 @@ class CorridaTest {
         assertThat(corrida.custo()).isEqualTo(antes);
         assertThat(corrida.detalhes().valorRecebido()).isEqualByComparingTo("15.50");
         assertThat(corrida.detalhes().plataforma()).isEqualTo("99Food");
+    }
+
+    @Test
+    void desgasteDoVeiculoEntraNoCustoTotalENoSaldo() {
+        // Pneus 450/12.000 + óleo 50/1.000 + desvalorização 3.000/30.000 = R$ 0,1875 por km
+        ParametrosDeCusto comDesgaste = new ParametrosDeCusto(TipoCombustivel.GASOLINA, new BigDecimal("6.29"),
+                new BigDecimal("38"), new BigDecimal("0.1875"));
+
+        Corrida corrida = Corrida.registrar(ENTREGADOR, JORNADA, VEICULO,
+                Percurso.manual(null, null, new BigDecimal("7.4")), comDesgaste,
+                new DetalhesCorrida(new BigDecimal("12.00"), null, null), AGORA);
+
+        // 7,4 × 0,1875 = 1,3875 → R$ 1,39
+        assertThat(corrida.custo().valor()).isEqualByComparingTo("1.22");
+        assertThat(corrida.custoDesgaste()).isEqualByComparingTo("1.39");
+        assertThat(corrida.custoTotal()).isEqualByComparingTo("2.61");
+        assertThat(corrida.saldo()).isEqualByComparingTo("9.39");
+    }
+
+    @Test
+    void semDesgasteCadastradoOCustoTotalEhSoOCombustivel() {
+        Corrida corrida = Corrida.registrar(ENTREGADOR, JORNADA, VEICULO,
+                Percurso.manual(null, null, new BigDecimal("7.4")), GASOLINA_MOTO, null, AGORA);
+
+        assertThat(corrida.custoDesgaste()).isEqualByComparingTo("0");
+        assertThat(corrida.custoTotal()).isEqualByComparingTo(corrida.custo().valor());
+    }
+
+    @Test
+    void parametrosRejeitamDesgasteNegativo() {
+        assertThatThrownBy(() -> new ParametrosDeCusto(TipoCombustivel.GASOLINA, BigDecimal.ONE, BigDecimal.TEN,
+                new BigDecimal("-0.01")))
+                .isInstanceOf(RegraDeNegocioException.class);
     }
 
     @Nested

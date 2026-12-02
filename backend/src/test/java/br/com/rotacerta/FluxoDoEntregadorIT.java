@@ -141,6 +141,63 @@ class FluxoDoEntregadorIT extends IntegracaoBase {
     }
 
     @Test
+    void desgasteDoVeiculoEntraNoCustoDaCorridaENoResumo() throws Exception {
+        String token = novoEntregador();
+
+        // Pneus 450/12.000 + óleo 50/1.000 + desvalorização 3.000/30.000 = R$ 0,1875 por km (RN16)
+        String veiculo = mvc.perform(comJson(post("/api/veiculos"), token, """
+                        {"apelido": "Titan com desgaste", "tipo": "MOTO", "consumos": {"GASOLINA": 38},
+                         "itensDesgaste": [
+                           {"nome": "Pneus", "custo": 450, "durabilidadeKm": 12000},
+                           {"nome": "Troca de óleo", "custo": 50, "durabilidadeKm": 1000},
+                           {"nome": "Desvalorização", "custo": 3000, "durabilidadeKm": 30000}]}
+                        """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.itensDesgaste", hasSize(3)))
+                .andExpect(jsonPath("$.itensDesgaste[0].nome").value("Pneus"))
+                .andExpect(jsonPath("$.itensDesgaste[0].custoPorKm").value(0.0375))
+                .andExpect(jsonPath("$.custoDesgastePorKm").value(0.1875))
+                .andReturn().getResponse().getContentAsString();
+        String veiculoId = ler(veiculo).get("id").asText();
+
+        mvc.perform(autenticado(get("/api/veiculos/" + veiculoId), token))
+                .andExpect(jsonPath("$.itensDesgaste[2].nome").value("Desvalorização"));
+
+        String jornada = mvc.perform(comJson(post("/api/jornadas"), token, """
+                        {"data": "2026-12-03", "veiculoPadraoId": "%s", "combustivel": "GASOLINA", "precoLitro": 6.29}
+                        """.formatted(veiculoId)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String jornadaId = ler(jornada).get("id").asText();
+
+        // 7,4 km: combustível R$ 1,22 + desgaste 7,4 × 0,1875 = 1,3875 → R$ 1,39 (RN17)
+        mvc.perform(comJson(post("/api/jornadas/" + jornadaId + "/corridas"), token, """
+                        {"distanciaKm": 7.4, "valorRecebido": 12.00}
+                        """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.custoCombustivel").value(1.22))
+                .andExpect(jsonPath("$.custoDesgasteKm").value(0.1875))
+                .andExpect(jsonPath("$.custoDesgaste").value(1.39))
+                .andExpect(jsonPath("$.custoTotal").value(2.61))
+                .andExpect(jsonPath("$.saldo").value(9.39));
+
+        // Snapshot (RN08): tirar os itens do veículo não muda a corrida já registrada
+        mvc.perform(comJson(put("/api/veiculos/" + veiculoId), token, """
+                        {"apelido": "Titan com desgaste", "tipo": "MOTO", "consumos": {"GASOLINA": 38}}
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.itensDesgaste", hasSize(0)))
+                .andExpect(jsonPath("$.custoDesgastePorKm").value(0.0));
+        mvc.perform(autenticado(get("/api/jornadas/" + jornadaId + "/corridas"), token))
+                .andExpect(jsonPath("$[0].custoDesgaste").value(1.39));
+
+        mvc.perform(autenticado(get("/api/relatorios/jornadas/" + jornadaId), token))
+                .andExpect(jsonPath("$.resumo.custoDesgaste").value(1.39))
+                .andExpect(jsonPath("$.resumo.custoTotal").value(2.61))
+                .andExpect(jsonPath("$.resumo.lucroLiquido").value(9.39));
+    }
+
+    @Test
     void veiculoPrecisaAceitarOCombustivelDaJornada() throws Exception {
         String token = novoEntregador();
         String veiculo = mvc.perform(comJson(post("/api/veiculos"), token, MOTO))
