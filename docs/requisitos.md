@@ -57,6 +57,7 @@ O resultado é um painel com o **lucro real** por dia e por período.
 | RN12 | **Custo por km** = (custo de combustível + despesas) ÷ km rodados. Se não houver km rodados, o indicador não é exibido. |
 | RN13 | O período de um relatório pode ter no máximo 366 dias. |
 | RN14 | Valores monetários são positivos, com no máximo 2 casas decimais. Distância informada manualmente deve ser maior que zero e no máximo 2.000 km. |
+| RN15 | Uma despesa da categoria **Outros** precisa de descrição, para o entregador saber depois do que se tratava. |
 
 ### Exemplo de cálculo (RN07)
 
