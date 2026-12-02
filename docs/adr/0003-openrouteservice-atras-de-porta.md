@@ -27,3 +27,7 @@ Para calcular o custo da corrida a partir de endereços, o sistema precisa de du
 - O plano gratuito do ORS tem limite diário de requisições. O autocomplete usa *debounce* no frontend e mínimo de 3 caracteres para economizar cota.
 - Quando o ORS falha ou fica sem cota, o sistema responde `503` e o usuário pode informar a distância manualmente (RF08).
 - A qualidade da geocodificação depende do OpenStreetMap, que pode ser fraca para endereços muito específicos. Por isso o sistema mostra o endereço que o provedor entendeu antes de salvar (simulação, RF09).
+
+## Nota de 02/12/2026
+
+A HeiGIT desligou o endereço `api.openrouteservice.org` em novembro de 2026 e passou a servir as mesmas APIs em `api.heigit.org` (geocodificação em `/pelias/v1`, rotas em `/openrouteservice/v2`). A decisão continua válida. A migração confirmou a consequência prevista acima: só o adaptador `OpenRouteServiceProvedor` e a URL base mudaram, sem tocar em nenhum caso de uso.

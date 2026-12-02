@@ -60,7 +60,7 @@ rotacerta:
     foco-latitude: ${MAPA_FOCO_LATITUDE:-16.6869}
     foco-longitude: ${MAPA_FOCO_LONGITUDE:-49.2648}
     ors:
-      url-base: https://api.openrouteservice.org
+      url-base: https://api.heigit.org
       chave-api: ${ORS_API_KEY:}
       pais: BR
       timeout: 5s

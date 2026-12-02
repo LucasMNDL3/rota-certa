@@ -101,7 +101,7 @@ docker compose up --build
 | API | http://localhost:8080/api |
 | Swagger | http://localhost:8080/swagger-ui.html |
 
-Sem `ORS_API_KEY`, o sistema sobe com o **provedor de mapas simulado**: tudo funciona, mas as distâncias são aproximadas. A chave do OpenRouteService é gratuita e não pede cartão: crie a sua em [openrouteservice.org/dev/#/signup](https://openrouteservice.org/dev/#/signup).
+Sem `ORS_API_KEY`, o sistema sobe com o **provedor de mapas simulado**: tudo funciona, mas as distâncias são aproximadas. A chave do OpenRouteService é gratuita e não pede cartão: crie a conta em [account.heigit.org/signup](https://account.heigit.org/signup) e copie a chave do painel.
 
 ### Em modo de desenvolvimento
 

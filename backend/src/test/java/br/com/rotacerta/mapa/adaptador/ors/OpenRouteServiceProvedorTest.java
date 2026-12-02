@@ -59,9 +59,10 @@ class OpenRouteServiceProvedorTest {
 
     @Test
     void geocodificaComBuscaRestritaAoPaisEFocoNaCidade() {
-        servidor.expect(requestTo(startsWith(URL + "/geocode/search")))
+        servidor.expect(requestTo(startsWith(URL + "/pelias/v1/search")))
                 .andExpect(method(HttpMethod.GET))
                 .andExpect(queryParam("api_key", "chave-teste"))
+                .andExpect(header("Authorization", "chave-teste"))
                 .andExpect(queryParam("boundary.country", "BR"))
                 .andExpect(queryParam("size", "1"))
                 .andExpect(queryParam("focus.point.lat", "-16.6869"))
@@ -77,7 +78,7 @@ class OpenRouteServiceProvedorTest {
 
     @Test
     void geocodificacaoSemResultadosRetornaVazio() {
-        servidor.expect(requestTo(startsWith(URL + "/geocode/search")))
+        servidor.expect(requestTo(startsWith(URL + "/pelias/v1/search")))
                 .andRespond(withSuccess("{\"features\": []}", MediaType.APPLICATION_JSON));
 
         assertThat(provedor.geocodificar("xyzxyz")).isEmpty();
@@ -85,7 +86,7 @@ class OpenRouteServiceProvedorTest {
 
     @Test
     void autocompleteUsaOEndpointProprioEOLimite() {
-        servidor.expect(requestTo(startsWith(URL + "/geocode/autocomplete")))
+        servidor.expect(requestTo(startsWith(URL + "/pelias/v1/autocomplete")))
                 .andExpect(queryParam("size", "5"))
                 .andRespond(withSuccess(GEOCODIFICACAO, MediaType.APPLICATION_JSON));
 
@@ -96,7 +97,7 @@ class OpenRouteServiceProvedorTest {
 
     @Test
     void roteiaComCoordenadasEmLonLatEChaveNoCabecalho() {
-        servidor.expect(requestTo(URL + "/v2/directions/driving-car"))
+        servidor.expect(requestTo(URL + "/openrouteservice/v2/directions/driving-car"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(header("Authorization", "chave-teste"))
                 .andExpect(jsonPath("$.coordinates[0][0]").value(-49.2539))
@@ -115,7 +116,7 @@ class OpenRouteServiceProvedorTest {
 
     @Test
     void cotaEsgotadaViraServicoIndisponivel() {
-        servidor.expect(requestTo(startsWith(URL + "/geocode/search")))
+        servidor.expect(requestTo(startsWith(URL + "/pelias/v1/search")))
                 .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
 
         assertThatThrownBy(() -> provedor.geocodificar("Rua 1"))
@@ -125,7 +126,7 @@ class OpenRouteServiceProvedorTest {
 
     @Test
     void chaveInvalidaViraServicoIndisponivel() {
-        servidor.expect(requestTo(startsWith(URL + "/geocode/search")))
+        servidor.expect(requestTo(startsWith(URL + "/pelias/v1/search")))
                 .andRespond(withStatus(HttpStatus.FORBIDDEN));
 
         assertThatThrownBy(() -> provedor.geocodificar("Rua 1"))
@@ -135,7 +136,7 @@ class OpenRouteServiceProvedorTest {
 
     @Test
     void rotaImpossivelViraEnderecoNaoEncontrado() {
-        servidor.expect(requestTo(URL + "/v2/directions/driving-car"))
+        servidor.expect(requestTo(URL + "/openrouteservice/v2/directions/driving-car"))
                 .andRespond(withStatus(HttpStatus.NOT_FOUND));
 
         assertThatThrownBy(() -> provedor.rotear(GOIANIA, new Coordenada(-16.70, -49.27), PerfilDeRota.CARRO))
@@ -143,8 +144,18 @@ class OpenRouteServiceProvedorTest {
     }
 
     @Test
+    void outroErroDoClienteInformaOStatusHttp() {
+        servidor.expect(requestTo(startsWith(URL + "/pelias/v1/search")))
+                .andRespond(withStatus(HttpStatus.GONE));
+
+        assertThatThrownBy(() -> provedor.geocodificar("Rua 1"))
+                .isInstanceOf(ServicoExternoIndisponivelException.class)
+                .hasMessageContaining("HTTP 410");
+    }
+
+    @Test
     void erroNoServidorViraServicoIndisponivel() {
-        servidor.expect(requestTo(URL + "/v2/directions/driving-car"))
+        servidor.expect(requestTo(URL + "/openrouteservice/v2/directions/driving-car"))
                 .andRespond(withServerError());
 
         assertThatThrownBy(() -> provedor.rotear(GOIANIA, new Coordenada(-16.70, -49.27), PerfilDeRota.CARRO))

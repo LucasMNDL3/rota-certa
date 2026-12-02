@@ -19,13 +19,13 @@ public record PropriedadesMapa(
         @DefaultValue Ors ors) {
 
     /**
-     * @param urlBase  endereço da API do OpenRouteService
-     * @param chaveApi chave gratuita obtida em openrouteservice.org (variável ORS_API_KEY)
+     * @param urlBase  endereço da API unificada da HeiGIT, que hospeda o OpenRouteService
+     * @param chaveApi chave gratuita obtida em account.heigit.org (variável ORS_API_KEY)
      * @param pais     código ISO do país para restringir a geocodificação
      * @param timeout  tempo máximo de conexão e de leitura de cada chamada
      */
     public record Ors(
-            @DefaultValue("https://api.openrouteservice.org") String urlBase,
+            @DefaultValue("https://api.heigit.org") String urlBase,
             String chaveApi,
             @DefaultValue("BR") String pais,
             @DefaultValue("5s") Duration timeout) {

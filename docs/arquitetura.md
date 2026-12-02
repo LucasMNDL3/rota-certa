@@ -162,7 +162,7 @@ A API de mapas é isolada atrás da porta `ProvedorDeMapas` ([ADR 0003](adr/0003
 
 | Implementação | Quando é usada | Comportamento |
 |---|---|---|
-| `OpenRouteServiceProvedor` | `rotacerta.mapa.provedor=ors` (padrão quando há chave) | Geocodifica com `/geocode/search`, sugere com `/geocode/autocomplete` e calcula a rota com `/v2/directions/{perfil}`. Busca restrita ao Brasil e com foco configurável (padrão: Goiânia). |
+| `OpenRouteServiceProvedor` | `rotacerta.mapa.provedor=ors` (padrão quando há chave) | Usa a API unificada da HeiGIT (`api.heigit.org`): geocodifica com `/pelias/v1/search`, sugere com `/pelias/v1/autocomplete` e calcula a rota com `/openrouteservice/v2/directions/{perfil}`. Busca restrita ao Brasil e com foco configurável (padrão: Goiânia). |
 | `ProvedorDeMapasSimulado` | `rotacerta.mapa.provedor=simulado` | Gera coordenadas determinísticas a partir do texto e usa distância em linha reta × 1,3. Serve para desenvolvimento e demonstração sem chave. **Não usar em produção.** |
 
 Falhas do provedor viram exceções de aplicação: endereço não encontrado → `422`, provedor fora do ar ou sem cota → `503`. Nos dois casos o frontend oferece o modo manual (RF08).

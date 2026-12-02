@@ -22,16 +22,22 @@ import org.springframework.web.client.RestClientException;
  * Adaptador da porta {@link ProvedorDeMapas} para o OpenRouteService.
  *
  * <ul>
- *   <li>Geocodificação: {@code GET /geocode/search}</li>
- *   <li>Autocomplete: {@code GET /geocode/autocomplete}</li>
- *   <li>Rota: {@code POST /v2/directions/{perfil}}</li>
+ *   <li>Geocodificação: {@code GET /pelias/v1/search}</li>
+ *   <li>Autocomplete: {@code GET /pelias/v1/autocomplete}</li>
+ *   <li>Rota: {@code POST /openrouteservice/v2/directions/{perfil}}</li>
  * </ul>
  *
+ * Os caminhos são os da API unificada da HeiGIT ({@code api.heigit.org}), que substituiu
+ * {@code api.openrouteservice.org}, desligada em novembro de 2026.
  * As buscas são restritas ao país configurado e priorizam resultados perto do ponto de foco.
  */
 public class OpenRouteServiceProvedor implements ProvedorDeMapas {
 
     /** O ORS não tem perfil de moto; para entregas urbanas o perfil de carro é uma boa aproximação. */
+    static final String CAMINHO_BUSCA = "/pelias/v1/search";
+    static final String CAMINHO_AUTOCOMPLETE = "/pelias/v1/autocomplete";
+    static final String CAMINHO_ROTA = "/openrouteservice/v2/directions/{perfil}";
+
     private static final Map<PerfilDeRota, String> PERFIS = Map.of(
             PerfilDeRota.CARRO, "driving-car",
             PerfilDeRota.MOTO, "driving-car");
@@ -58,12 +64,12 @@ public class OpenRouteServiceProvedor implements ProvedorDeMapas {
 
     @Override
     public Optional<LocalEncontrado> geocodificar(String endereco) {
-        return buscarEnderecos("/geocode/search", endereco, 1).stream().findFirst();
+        return buscarEnderecos(CAMINHO_BUSCA, endereco, 1).stream().findFirst();
     }
 
     @Override
     public List<LocalEncontrado> sugerir(String texto, int limite) {
-        return buscarEnderecos("/geocode/autocomplete", texto, limite);
+        return buscarEnderecos(CAMINHO_AUTOCOMPLETE, texto, limite);
     }
 
     @Override
@@ -73,7 +79,7 @@ public class OpenRouteServiceProvedor implements ProvedorDeMapas {
                 List.of(destino.longitude(), destino.latitude())));
 
         RespostasOrs.Rotas resposta = executar(() -> http.post()
-                .uri("/v2/directions/{perfil}", PERFIS.get(perfil))
+                .uri(CAMINHO_ROTA, PERFIS.get(perfil))
                 .header(HttpHeaders.AUTHORIZATION, configuracao.chaveApi())
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
@@ -106,6 +112,7 @@ public class OpenRouteServiceProvedor implements ProvedorDeMapas {
                         .queryParam("focus.point.lat", "{latitude}")
                         .queryParam("focus.point.lon", "{longitude}")
                         .build(variaveis))
+                .header(HttpHeaders.AUTHORIZATION, configuracao.chaveApi())
                 .accept(MediaType.APPLICATION_JSON)
                 .retrieve()
                 .body(RespostasOrs.Geocodificacao.class));
@@ -125,7 +132,8 @@ public class OpenRouteServiceProvedor implements ProvedorDeMapas {
                         "A cota diária da API de mapas acabou. Informe a distância manualmente.", erro);
                 case 400, 404 -> new EnderecoNaoEncontradoException(
                         "Não foi possível traçar uma rota entre os endereços informados.");
-                default -> new ServicoExternoIndisponivelException("A API de mapas recusou a requisição.", erro);
+                default -> new ServicoExternoIndisponivelException(
+                        "A API de mapas recusou a requisição (HTTP " + erro.getStatusCode().value() + ").", erro);
             };
         } catch (RestClientException erro) {
             throw new ServicoExternoIndisponivelException(
