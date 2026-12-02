@@ -1,6 +1,6 @@
 # RotaCerta
 
-[![CI](https://github.com/{{REPO}}/actions/workflows/ci.yml/badge.svg)](https://github.com/{{REPO}}/actions/workflows/ci.yml)
+[![CI](https://github.com/LucasMNDL3/rota-certa/actions/workflows/ci.yml/badge.svg)](https://github.com/LucasMNDL3/rota-certa/actions/workflows/ci.yml)
 ![Java 21](https://img.shields.io/badge/Java-21-0a6b48)
 ![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5-0a6b48)
 ![React 19](https://img.shields.io/badge/React-19-0a6b48)
@@ -89,8 +89,8 @@ Documentação completa:
 ### Com Docker (recomendado)
 
 ```bash
-git clone https://github.com/{{REPO}}.git
-cd {{NOME_REPO}}
+git clone https://github.com/LucasMNDL3/rota-certa.git
+cd rota-certa
 cp .env.example .env      # opcional: coloque sua ORS_API_KEY aqui
 docker compose up --build
 ```
