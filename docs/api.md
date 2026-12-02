@@ -52,14 +52,7 @@ A documentação interativa completa fica no Swagger UI, em `http://localhost:80
 
 ```http
 POST /api/veiculos
-{
-  "apelido": "Titan 160", "tipo": "MOTO", "placa": "ABC1D23", "consumos": { "GASOLINA": 38 },
-  "itensDesgaste": [
-    { "nome": "Pneus", "custo": 450, "durabilidadeKm": 12000 },
-    { "nome": "Troca de óleo", "custo": 50, "durabilidadeKm": 1000 },
-    { "nome": "Desvalorização", "custo": 3000, "durabilidadeKm": 30000 }
-  ]
-}
+{ "apelido": "Titan 160", "tipo": "MOTO", "placa": "ABC1D23", "consumos": { "GASOLINA": 38 } }
 
 POST /api/jornadas
 { "data": "2026-12-02", "veiculoPadraoId": "…", "combustivel": "GASOLINA", "precoLitro": 6.29 }
@@ -83,16 +76,16 @@ Resposta da corrida (resumida):
   "consumoKmPorLitro": 38.00,
   "litros": 0.195,
   "custoCombustivel": 1.22,
-  "custoDesgasteKm": 0.1875,
-  "custoDesgaste": 1.39,
-  "custoTotal": 2.61,
+  "custoDesgasteKm": 0.20,
+  "custoDesgaste": 1.48,
+  "custoTotal": 2.70,
   "valorRecebido": 12.00,
-  "saldo": 9.39,
+  "saldo": 9.30,
   "plataforma": "iFood"
 }
 ```
 
-A resposta do veículo traz `custoPorKm` de cada item e o total em `custoDesgastePorKm` (RN16).
+A resposta do veículo traz em `custoDesgastePorKm` a média de desgaste do tipo dele: R$ 0,20 para moto e R$ 0,30 para carro (RN16).
 
 Para informar a distância sem usar o mapa (RF08), envie `distanciaKm` no lugar de `origem` e `destino`:
 

@@ -2,6 +2,17 @@
 
 Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.3.0] - 2026-12-02
+
+### Alterado
+
+- O desgaste do veículo passa a ser uma média fixa por km, aplicada automaticamente pelo tipo do veículo: R$ 0,20 para moto e R$ 0,30 para carro. Os valores são configuráveis por `DESGASTE_MOTO_POR_KM` e `DESGASTE_CARRO_POR_KM` ([ADR 0009](docs/adr/0009-desgaste-por-media-por-tipo-de-veiculo.md)).
+- O recibo da corrida mostra a média aplicada (R$/km × km) somada ao combustível.
+
+### Removido
+
+- Cadastro de itens de desgaste por veículo e a tabela `veiculo_item_desgaste` (migração V3).
+
 ## [0.2.0] - 2026-12-02
 
 ### Adicionado

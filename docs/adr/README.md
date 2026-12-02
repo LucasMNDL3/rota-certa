@@ -13,7 +13,8 @@ ADRs não são editados depois de aceitos. Se uma decisão mudar, um novo ADR a 
 | [0005](0005-snapshot-de-custos-na-corrida.md) | Snapshot dos parâmetros de custo em cada corrida | Aceito |
 | [0006](0006-bigdecimal-para-dinheiro-e-medidas.md) | `BigDecimal` para dinheiro e medidas | Aceito |
 | [0007](0007-migracoes-com-flyway.md) | Esquema versionado com Flyway e Hibernate em modo `validate` | Aceito |
-| [0008](0008-custo-de-desgaste-por-itens.md) | Custo de desgaste do veículo por itens com durabilidade em km | Aceito |
+| [0008](0008-custo-de-desgaste-por-itens.md) | Custo de desgaste do veículo por itens com durabilidade em km | Substituído por 0009 |
+| [0009](0009-desgaste-por-media-por-tipo-de-veiculo.md) | Desgaste do veículo por média fixa para moto e carro | Aceito |
 
 ## Modelo para novos ADRs
 

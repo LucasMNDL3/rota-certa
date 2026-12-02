@@ -27,7 +27,7 @@ Quem faz entrega por aplicativo sabe quanto **recebeu** no dia, mas raramente sa
   - origem e destino com autocomplete, distância calculada pelo [OpenRouteService](https://openrouteservice.org/);
   - prévia no visor antes de salvar (km, litros, total a pagar);
   - se o mapa falhar, dá para digitar os km.
-- **Desgaste do veículo:** pneus, óleo, revisão e desvalorização viram um custo por km, somado a cada corrida.
+- **Desgaste do veículo:** uma média por km de manutenção, pneus e desvalorização (R$ 0,20 para moto, R$ 0,30 para carro) entra automaticamente em cada corrida.
 - **Despesas** da jornada por categoria (alimentação, pedágio, manutenção…).
 - **Relatórios** por período: lucro líquido, custo e ganho por km, gráfico diário e para onde foi o dinheiro.
 
@@ -35,11 +35,11 @@ Quem faz entrega por aplicativo sabe quanto **recebeu** no dia, mas raramente sa
 
 ```
 combustível = distância × preço do litro ÷ consumo do veículo
-desgaste    = distância × Σ (custo do item ÷ km que o item dura)
+desgaste    = distância × média de desgaste do tipo (moto R$ 0,20/km, carro R$ 0,30/km)
 custo       = combustível + desgaste
 ```
 
-Exemplo: moto que faz **38 km/l**, gasolina a **R$ 6,29**, com pneus (R$ 450 a cada 12.000 km), óleo (R$ 50 a cada 1.000 km) e desvalorização (R$ 3.000 a cada 30.000 km). Numa corrida de **7,4 km**: **R$ 1,22** de combustível + **R$ 1,39** de desgaste = **R$ 2,61**.
+Exemplo: moto que faz **38 km/l**, gasolina a **R$ 6,29**, corrida de **7,4 km**: **R$ 1,22** de combustível + **R$ 1,48** de desgaste = **R$ 2,70**. As médias e suas fontes estão no [ADR 0009](docs/adr/0009-desgaste-por-media-por-tipo-de-veiculo.md).
 
 Cada corrida guarda uma cópia do consumo e do preço usados no cálculo. Corrigir o consumo do veículo amanhã não muda o custo das corridas de hoje ([ADR 0005](docs/adr/0005-snapshot-de-custos-na-corrida.md)). Todas as regras estão em [`docs/requisitos.md`](docs/requisitos.md).
 
@@ -73,7 +73,7 @@ Documentação completa:
 | [Arquitetura](docs/arquitetura.md) | Diagramas C4, módulos, fluxo de uma corrida, segurança, erros |
 | [Modelo de dados](docs/modelo-de-dados.md) | Diagrama ER e dicionário de dados |
 | [API](docs/api.md) | Endpoints, exemplos e códigos de resposta |
-| [ADRs](docs/adr/) | As 8 decisões de arquitetura e seus porquês |
+| [ADRs](docs/adr/) | As decisões de arquitetura e seus porquês |
 
 ## Stack
 
@@ -166,6 +166,7 @@ O relatório de cobertura (JaCoCo) fica em `backend/target/site/jacoco/index.htm
 - [ ] Refresh token e sessão em cookie `HttpOnly`
 - [ ] Adaptador do Google Maps como segundo provedor de mapas
 - [ ] Exportar relatório do período em PDF
+- [ ] Média de desgaste ajustável por veículo
 - [ ] Suporte a veículos elétricos (custo por kWh)
 - [ ] Migração para Spring Boot 4
 

@@ -10,7 +10,7 @@ O **RotaCerta** resolve isso com três ideias:
 2. **Cada corrida tem custo de combustível calculado automaticamente.** O entregador informa origem e destino, o sistema descobre a distância por uma API de mapas e usa o consumo do veículo para calcular litros e reais.
 3. **Qualquer outro gasto vira uma despesa da jornada**, com categoria.
 
-4. **O desgaste do veículo também entra na conta.** Pneus, óleo, revisão e desvalorização viram um custo por km, somado a cada corrida.
+4. **O desgaste do veículo também entra na conta.** Uma média por km de manutenção, pneus e desvalorização, diferente para moto e carro, é somada a cada corrida.
 
 O resultado é um painel com o **lucro real** por dia e por período.
 
@@ -40,7 +40,7 @@ O resultado é um painel com o **lucro real** por dia e por período.
 | RF13 | O sistema apresenta o **resumo de um período** (ex.: semana, mês) com os mesmos totais e a evolução dia a dia. |
 | RF14 | O campo de endereço sugere endereços enquanto o entregador digita (autocomplete). |
 | RF15 | O entregador pode excluir corridas, despesas e jornadas. Excluir uma jornada exclui suas corridas e despesas. |
-| RF16 | O entregador cadastra no veículo os **itens de desgaste** (pneus, óleo, revisão, desvalorização…), cada um com o custo para repor e a durabilidade em km. O sistema mostra o custo de desgaste por km e soma esse custo em cada corrida. |
+| RF16 | O sistema aplica automaticamente em cada corrida uma **média de desgaste por km** conforme o tipo do veículo (moto ou carro). O recibo da corrida mostra essa média e a soma com o combustível. |
 
 ## 4. Regras de negócio
 
@@ -61,8 +61,8 @@ O resultado é um painel com o **lucro real** por dia e por período.
 | RN13 | O período de um relatório pode ter no máximo 366 dias. |
 | RN14 | Valores monetários são positivos, com no máximo 2 casas decimais. Distância informada manualmente deve ser maior que zero e no máximo 2.000 km. |
 | RN15 | Uma despesa da categoria **Outros** precisa de descrição, para o entregador saber depois do que se tratava. |
-| RN16 | **Custo de desgaste por km** do veículo = soma, para cada item, de `custo ÷ durabilidade em km`. Cada parcela usa 6 casas e a soma é arredondada para 4 casas (*half-up*). Sem itens cadastrados, o desgaste é zero. Máximo de 20 itens por veículo. |
-| RN17 | **Desgaste da corrida** = distância × custo de desgaste por km, arredondado para 2 casas. A taxa usada fica guardada na corrida (snapshot, RN08). **Custo da corrida** = combustível + desgaste, e o saldo da corrida é o valor recebido menos esse custo. ([ADR 0008](adr/0008-custo-de-desgaste-por-itens.md)) |
+| RN16 | **Média de desgaste por km:** R$ 0,20 para moto e R$ 0,30 para carro. Cobre manutenção (óleo, revisões, freios, relação), pneus e desvalorização; não cobre seguro nem IPVA. Os valores são configuráveis (`DESGASTE_MOTO_POR_KM`, `DESGASTE_CARRO_POR_KM`). Fontes em [ADR 0009](adr/0009-desgaste-por-media-por-tipo-de-veiculo.md). |
+| RN17 | **Desgaste da corrida** = distância × média de desgaste por km do tipo do veículo, arredondado para 2 casas. A média usada fica guardada na corrida (snapshot, RN08). **Custo da corrida** = combustível + desgaste, e o saldo da corrida é o valor recebido menos esse custo. |
 
 ### Exemplo de cálculo (RN07)
 
@@ -75,21 +75,14 @@ custo  = 7,4 × 6,29 ÷ 38    = 1,22489...  → R$ 1,22
 
 ### Exemplo de desgaste (RN16 e RN17)
 
-A mesma moto com três itens de desgaste:
-
-| Item | Custo | Troca a cada | Custo por km |
-|---|---|---|---|
-| Pneus | R$ 450 | 12.000 km | R$ 0,0375 |
-| Troca de óleo | R$ 50 | 1.000 km | R$ 0,0500 |
-| Desvalorização | R$ 3.000 | 30.000 km | R$ 0,1000 |
-| **Total** | | | **R$ 0,1875/km** |
+A mesma moto, com a média de desgaste de moto (R$ 0,20/km):
 
 ```
-desgaste da corrida = 7,4 × 0,1875 = 1,3875 → R$ 1,39
-custo da corrida    = 1,22 + 1,39            = R$ 2,61
+desgaste da corrida = 7,4 × 0,20  = R$ 1,48
+custo da corrida    = 1,22 + 1,48 = R$ 2,70
 ```
 
-Se a corrida pagou R$ 12,00, sobram R$ 9,39, e não os R$ 10,78 que apareceriam olhando só para o combustível.
+Se a corrida pagou R$ 12,00, sobram R$ 9,30, e não os R$ 10,78 que apareceriam olhando só para o combustível.
 
 ## 5. Requisitos não funcionais
 

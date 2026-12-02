@@ -1,6 +1,6 @@
 # 0008. Custo de desgaste do veículo por itens com durabilidade em km
 
-- **Status:** Aceito
+- **Status:** Substituído por [0009](0009-desgaste-por-media-por-tipo-de-veiculo.md)
 - **Data:** 2026-12-02
 
 ## Contexto
