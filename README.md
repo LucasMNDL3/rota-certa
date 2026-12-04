@@ -6,42 +6,77 @@
 ![React 19](https://img.shields.io/badge/React-19-0a6b48)
 ![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-22262a)
 
-**Controle de custos para entregadores autônomos.** O entregador informa de onde saiu e para onde foi; o RotaCerta calcula a distância por uma API de mapas, converte em litros e reais usando o consumo do veículo e mostra, no fim do dia, quanto realmente sobrou depois de combustível, comida e qualquer outro gasto.
+**Agenda de frota que não deixa marcar errado.** O administrador agenda cada viagem com veículo, motorista, passageiros, destinos e horários. O RotaCerta recusa qualquer choque: carro já em uso, motorista em outra viagem ou de férias, passageiro em dois lugares ao mesmo tempo. Também mostra quanto cada viagem custou em combustível, desgaste e despesas.
 
 <p align="center">
-  <img src="docs/imagens/nova-corrida-celular.png" width="300" alt="Tela de nova corrida no celular, com o visor de bomba mostrando R$ 1,22 para 7,40 km">
-  &nbsp;&nbsp;
-  <img src="docs/imagens/hoje-celular.png" width="300" alt="Tela do dia com o combustível gasto, o extrato e a lista de corridas">
+  <img src="docs/imagens/agenda-semana.png" alt="Agenda da semana com uma linha por motorista: viagens como placas verdes de rodovia e afastamentos com listras amarelas e pretas">
 </p>
 
 ## O problema
 
-Quem faz entrega por aplicativo sabe quanto **recebeu** no dia, mas raramente sabe quanto **gastou para receber**. O combustível de cada corrida, o almoço, o estacionamento e a troca de óleo somem na rotina, e o ganho do aplicativo vira "lucro" na cabeça. O RotaCerta separa os dois números, corrida por corrida.
+Em muitas frotas a escala vive em planilhas e grupos de mensagem. Dois pedidos usam o mesmo carro no mesmo horário, o motorista escalado estava de folga, o caminhão vai com um motorista de CNH B e ninguém sabe quanto cada viagem custou. O RotaCerta junta tudo numa agenda que confere as regras na hora de salvar.
 
 ## Funcionalidades
 
-- **Conta própria** para cada entregador, com dados isolados entre usuários.
-- **Veículos** (moto ou carro) com consumo por combustível, incluindo carros flex.
-- **Jornadas por data:** cada dia trabalhado guarda o combustível e o preço do litro daquele dia.
-- **Corridas com custo automático:**
-  - origem e destino com autocomplete, distância calculada pelo [OpenRouteService](https://openrouteservice.org/);
-  - prévia no visor antes de salvar (km, litros, total a pagar);
-  - se o mapa falhar, dá para digitar os km.
-- **Desgaste do veículo:** uma média por km de manutenção, pneus e desvalorização (R$ 0,20 para moto, R$ 0,30 para carro) entra automaticamente em cada corrida.
-- **Despesas** da jornada por categoria (alimentação, pedágio, manutenção…).
-- **Relatórios** por período: lucro líquido, custo e ganho por km, gráfico diário e para onde foi o dinheiro.
+- **Agenda** da frota na semana ou num dia, com uma linha por veículo ou por motorista:
+  - viagens desenhadas como placas verdes de rodovia;
+  - afastamentos com as listras de sinalização de obra;
+  - clicar num espaço livre agenda naquele dia ou horário;
+  - no celular, a semana aparece em lista.
+- **Viagens:**
+  - veículo, motorista, passageiros, local de saída, destinos em ordem e volta;
+  - saída e retorno com data e hora;
+  - distância pelo [OpenRouteService](https://openrouteservice.org/), com várias paradas e perfil de veículo pesado para caminhão e guincho, ou km informados à mão.
+- **Sem choque de horário:**
+  - o formulário já mostra quem está ocupado e por quê, antes de salvar;
+  - ao salvar, a API devolve todos os choques de uma vez;
+  - o banco garante as mesmas regras mesmo com duas gravações simultâneas.
+- **Frota:**
+  - veículos com prefixo (V-01, VAN-01, CM-01), tipo (carro, caminhonete, van, caminhão, guincho), lugares para passageiros, CNH exigida e consumo por combustível;
+  - motoristas com categoria e validade da CNH e afastamentos (férias, atestado, folga, licença);
+  - passageiros com documento.
+- **Custo de cada viagem:** combustível pelo consumo do veículo, desgaste pela média do tipo do veículo e despesas lançadas (alimentação, pedágio, hospedagem…).
+- **Relatórios** por período, por veículo, por motorista e por dia.
+- **Um login só**, o do administrador, definido no `.env`.
+
+<p align="center">
+  <img src="docs/imagens/nova-viagem.png" width="720" alt="Formulário de nova viagem: a van VAN-01 e o motorista João aparecem bloqueados por estarem em outra viagem, e Ana Rocha por estar de férias">
+</p>
+
+## As regras da agenda
+
+| Regra | Exemplo de aviso |
+|---|---|
+| Um veículo não está em duas viagens que se cruzam | "O veículo V-01 já está em uso 10/12 das 07:00 às 12:00 (viagem para Anápolis)." |
+| Um motorista não está em duas viagens que se cruzam, nem em outro carro | "João Pereira já tem viagem 10/12 das 07:00 às 12:00 (V-02 para Anápolis)." |
+| Um passageiro não está em duas viagens ao mesmo tempo | "Beatriz Alves já está em outra viagem 10/12 das 07:00 às 12:00 (VAN-01 para Anápolis)." |
+| Motorista afastado não entra na escala | "Ana Rocha está afastado nesse período (férias de 02/12 a 12/12)." |
+| A CNH do motorista cobre a exigida pelo veículo e vale até o fim da viagem | "Maria Souza tem CNH categoria B e o veículo CM-01 exige categoria C." |
+| A viagem não leva mais passageiros que os lugares do veículo | "O veículo G-01 tem 1 lugar para passageiros e a viagem tem 2." |
+
+Voltar às 12:00 e sair às 12:00 não é choque: o período inclui a saída e exclui o retorno. Viagem cancelada libera o horário. Todas as regras estão em [`docs/requisitos.md`](docs/requisitos.md).
 
 ## Como o custo é calculado
 
 ```
-combustível = distância × preço do litro ÷ consumo do veículo
-desgaste    = distância × média de desgaste do tipo (moto R$ 0,20/km, carro R$ 0,30/km)
-custo       = combustível + desgaste
+combustível = distância × preço do litro ÷ consumo do veículo no combustível escolhido
+desgaste    = distância × média de desgaste do tipo do veículo
+custo       = combustível + desgaste + despesas
 ```
 
-Exemplo: moto que faz **38 km/l**, gasolina a **R$ 6,29**, corrida de **7,4 km**: **R$ 1,22** de combustível + **R$ 1,48** de desgaste = **R$ 2,70**. As médias e suas fontes estão no [ADR 0009](docs/adr/0009-desgaste-por-media-por-tipo-de-veiculo.md).
+| Tipo | Desgaste médio |
+|---|---|
+| Carro | R$ 0,30/km |
+| Caminhonete | R$ 0,55/km |
+| Van | R$ 0,65/km |
+| Caminhão | R$ 1,00/km |
+| Guincho | R$ 0,90/km |
 
-Cada corrida guarda uma cópia do consumo e do preço usados no cálculo. Corrigir o consumo do veículo amanhã não muda o custo das corridas de hoje ([ADR 0005](docs/adr/0005-snapshot-de-custos-na-corrida.md)). Todas as regras estão em [`docs/requisitos.md`](docs/requisitos.md).
+Exemplo: van que faz **9 km/l**, diesel a **R$ 6,10**, Goiânia–Anápolis ida e volta com **112 km**: R$ 75,91 de combustível + R$ 72,80 de desgaste = **R$ 148,71**. As médias são configuráveis e suas fontes estão no [ADR 0013](docs/adr/0013-desgaste-por-tipo-de-veiculo-da-frota.md). Cada viagem guarda o consumo, o preço e a média usados ([ADR 0005](docs/adr/0005-snapshot-de-custos-na-corrida.md)).
+
+<p align="center">
+  <img src="docs/imagens/viagem.png" width="720" alt="Página da viagem: o percurso como placa de rodovia, quem vai e o recibo com visor de bomba de combustível">
+</p>
 
 ## Arquitetura
 
@@ -49,13 +84,13 @@ Monorepo com uma API REST em **Spring Boot** e uma SPA em **React**, sobre **Pos
 
 ```mermaid
 flowchart LR
-    usuario(["Entregador"]) --> web["Frontend<br/>React + TypeScript"]
+    usuario(["Administrador"]) --> web["Frontend<br/>React + TypeScript"]
     web -- "/api (JWT)" --> api["Backend<br/>Spring Boot"]
-    api --> db[("PostgreSQL")]
+    api --> db[("PostgreSQL<br/>restrições de exclusão")]
     api -- "porta ProvedorDeMapas" --> ors["OpenRouteService"]
 ```
 
-O backend usa **arquitetura hexagonal organizada por módulo de negócio** (`conta`, `veiculo`, `jornada`, `mapa`, `corrida`, `despesa`, `relatorio`). Em cada módulo:
+O backend usa **arquitetura hexagonal organizada por módulo de negócio** (`conta`, `veiculo`, `motorista`, `passageiro`, `mapa`, `viagem`, `relatorio`). Em cada módulo:
 
 ```
 dominio/       regras em Java puro: sem Spring, sem JPA
@@ -63,15 +98,17 @@ aplicacao/     casos de uso + portas (interfaces)
 adaptador/     web (controllers), persistencia (JPA), ors (API de mapas)
 ```
 
-A regra de dependência (o domínio não conhece frameworks) é **verificada por testes ArchUnit**: se alguém quebrar, o build falha. A API de mapas fica atrás da porta `ProvedorDeMapas`, então trocar o OpenRouteService pelo Google Maps é escrever um adaptador novo, sem tocar nas regras de negócio.
+A regra de dependência é **verificada por testes ArchUnit**. Três decisões que valem destacar:
 
-Documentação completa:
+- **Choque de horário em duas camadas** ([ADR 0011](docs/adr/0011-choque-de-horario-na-aplicacao-e-no-banco.md)): o serviço monta a lista completa de choques com mensagens claras; o PostgreSQL garante a regra com `EXCLUDE USING gist (veiculo_id WITH =, tstzrange(saida, retorno, '[)') WITH &&)`.
+- **Inversão de dependência entre módulos:** o módulo de motoristas precisa consultar viagens para recusar um afastamento sobre uma viagem marcada. Como viagens já dependem de motoristas, ele declara a porta `ViagensDoMotorista`, que o módulo de viagens implementa.
+- **Mapas atrás de uma porta** ([ADR 0003](docs/adr/0003-openrouteservice-atras-de-porta.md)): trocar o OpenRouteService pelo Google Maps é escrever um adaptador novo.
 
 | Documento | Conteúdo |
 |---|---|
-| [Requisitos](docs/requisitos.md) | Personas, requisitos funcionais e não funcionais, regras de negócio |
-| [Arquitetura](docs/arquitetura.md) | Diagramas C4, módulos, fluxo de uma corrida, segurança, erros |
-| [Modelo de dados](docs/modelo-de-dados.md) | Diagrama ER e dicionário de dados |
+| [Requisitos](docs/requisitos.md) | Personas, requisitos funcionais e não funcionais, regras de negócio com exemplos |
+| [Arquitetura](docs/arquitetura.md) | Diagramas C4, módulos, fluxo de agendamento, choque de horário, segurança, erros |
+| [Modelo de dados](docs/modelo-de-dados.md) | Diagrama ER, dicionário de dados e restrições |
 | [API](docs/api.md) | Endpoints, exemplos e códigos de resposta |
 | [ADRs](docs/adr/) | As decisões de arquitetura e seus porquês |
 
@@ -81,8 +118,8 @@ Documentação completa:
 |---|---|
 | Backend | Java 21, Spring Boot 3.5, Spring Security (OAuth2 Resource Server + JWT), Spring Data JPA, Flyway, Caffeine, springdoc-openapi |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Query, React Router, React Hook Form + Zod, Recharts |
-| Banco | PostgreSQL 16 |
-| Mapas | OpenRouteService (geocodificação, autocomplete e rotas) |
+| Banco | PostgreSQL 16 com `btree_gist` |
+| Mapas | OpenRouteService (geocodificação, autocomplete e rotas com várias paradas) |
 | Testes | JUnit 5, AssertJ, Mockito, Testcontainers, ArchUnit, MockRestServiceServer, Vitest, Testing Library |
 | Infra | Docker, Docker Compose, Nginx, GitHub Actions |
 
@@ -93,7 +130,7 @@ Documentação completa:
 ```bash
 git clone https://github.com/LucasMNDL3/rota-certa.git
 cd rota-certa
-cp .env.example .env      # opcional: coloque sua ORS_API_KEY aqui
+cp .env.example .env      # ajuste ADMIN_EMAIL, ADMIN_SENHA e, se tiver, ORS_API_KEY
 docker compose up --build
 ```
 
@@ -102,6 +139,8 @@ docker compose up --build
 | Aplicação | http://localhost:3000 |
 | API | http://localhost:8080/api |
 | Swagger | http://localhost:8080/swagger-ui.html |
+
+Entre com o `ADMIN_EMAIL` e a `ADMIN_SENHA` do `.env` (padrão: `admin@rotacerta.local` e `rotacerta123`). Para trocar a senha, mude o `.env` e suba de novo.
 
 Sem `ORS_API_KEY`, o sistema sobe com o **provedor de mapas simulado**: tudo funciona, mas as distâncias são aproximadas. A chave do OpenRouteService é gratuita e não pede cartão: crie a conta em [account.heigit.org/signup](https://account.heigit.org/signup) e copie a chave do painel.
 
@@ -132,14 +171,36 @@ cd frontend && npm run lint && npm test          # lint e testes do frontend
 
 | Tipo | O que cobre |
 |---|---|
-| Domínio | Cálculo de combustível, arredondamento, validações das entidades, consolidação dos relatórios |
-| Aplicação | Casos de uso com portas simuladas (Mockito) |
-| Adaptador de mapas | Requisições e respostas do OpenRouteService, incluindo cota esgotada e chave inválida, sem chamar a internet |
-| Integração | Dia de trabalho completo pela API, autenticação e isolamento de dados entre entregadores, com PostgreSQL em container |
+| Domínio | Período semiaberto, escada de categorias da CNH, lotação, afastamentos, cálculo de custos, validações |
+| Aplicação | Choques de veículo, motorista e passageiro com as mensagens, afastamento, CNH, reaproveitamento da rota, disponibilidade |
+| Adaptador de mapas | Requisições com várias paradas, perfil de veículo pesado, cota esgotada e chave inválida, sem chamar a internet |
+| Integração | Agenda pela API com PostgreSQL em container: choques, cancelamento, afastamento, CNH, lotação, relatórios e login |
+| Banco | As restrições de exclusão recusam choques gravados direto no banco (`BancoImpedeChoqueIT`) |
 | Arquitetura | Regra de dependência da arquitetura hexagonal |
-| Frontend | Formatação pt-BR, datas no fuso de Brasília, visor da bomba |
+| Frontend | Datas e horários no fuso de Brasília, regras de CNH, posição das viagens na linha do tempo, situação do motorista |
 
 O relatório de cobertura (JaCoCo) fica em `backend/target/site/jacoco/index.html` e é publicado como artefato em cada execução do CI.
+
+## Evolução do projeto
+
+O RotaCerta começou como um **controle de custos para entregadores autônomos** e virou **gestão de frota** na versão 1.0. A mudança está registrada no [ADR 0010](docs/adr/0010-de-entregadores-para-gestao-de-frota.md) e no [CHANGELOG](CHANGELOG.md).
+
+| Versão | O que trouxe |
+|---|---|
+| 0.1 | Contas de entregador, veículos com consumo por combustível, jornadas por dia, corridas com km pelo mapa e custo de combustível, despesas e relatórios |
+| 0.2 e 0.3 | Desgaste do veículo, primeiro por itens e depois por uma média por tipo |
+| 0.4 | Escolha do combustível na hora da corrida (carro flex) |
+| **1.0** | Gestão de frota: administrador único, prefixos, motoristas, afastamentos, passageiros, agenda sem choque de horário, rotas com várias paradas e relatórios por veículo e motorista |
+
+O que passou de uma versão para a outra sem mudar de regra: o cálculo de combustível e desgaste com `BigDecimal`, o snapshot dos parâmetros de custo, a integração com mapas atrás de uma porta, o visor de bomba e a arquitetura hexagonal.
+
+<p align="center">
+  <img src="docs/imagens/v0-nova-corrida-celular.png" width="260" alt="Versão 0.4: tela de nova corrida do entregador, com o visor de bomba">
+  &nbsp;&nbsp;
+  <img src="docs/imagens/agenda-celular.png" width="260" alt="Versão 1.0: agenda da semana no celular">
+</p>
+
+A versão de entregadores está no commit `e259aa2`, marcado com a tag `v0.4.0`.
 
 ## Estrutura do repositório
 
@@ -147,28 +208,28 @@ O relatório de cobertura (JaCoCo) fica em `backend/target/site/jacoco/index.htm
 .
 ├── backend/                  API Spring Boot
 │   └── src/main/java/br/com/rotacerta/
-│       ├── compartilhado/    segurança, erros, configuração
-│       ├── conta/  veiculo/  jornada/  mapa/  corrida/  despesa/  relatorio/
+│       ├── compartilhado/    período, segurança, erros, configuração
+│       ├── conta/  veiculo/  motorista/  passageiro/  mapa/  viagem/  relatorio/
 │       └── …/resources/db/migration/   migrações Flyway
 ├── frontend/                 SPA React
 │   └── src/
 │       ├── api/  auth/  components/  lib/  types/
-│       └── features/         telas por funcionalidade
-├── docs/                     requisitos, arquitetura, dados, API e ADRs
+│       └── features/         agenda, viagens, veículos, motoristas, passageiros, relatórios
+├── docs/                     requisitos, arquitetura, dados, API, ADRs e imagens
 ├── .github/workflows/ci.yml
 └── docker-compose.yml
 ```
 
 ## Roadmap
 
-- [ ] Corridas com várias paradas
-- [ ] Registro de abastecimentos reais para comparar com o consumo estimado
-- [ ] Refresh token e sessão em cookie `HttpOnly`
-- [ ] Adaptador do Google Maps como segundo provedor de mapas
-- [ ] Exportar relatório do período em PDF
+- [ ] Vários administradores, com perfis e permissões
+- [ ] Odômetro e km reais no fim da viagem, para comparar com a estimativa
+- [ ] Aviso aos motoristas e passageiros por WhatsApp ou e-mail
 - [ ] Média de desgaste ajustável por veículo
-- [ ] Suporte a veículos elétricos (custo por kWh)
-- [ ] Migração para Spring Boot 4
+- [ ] Agenda de manutenção preventiva por veículo
+- [ ] Exportar a agenda e o relatório em PDF
+- [ ] Adaptador do Google Maps como segundo provedor de mapas
+- [ ] Refresh token e sessão em cookie `HttpOnly`
 
 ## Autor
 

@@ -14,7 +14,11 @@ ADRs não são editados depois de aceitos. Se uma decisão mudar, um novo ADR a 
 | [0006](0006-bigdecimal-para-dinheiro-e-medidas.md) | `BigDecimal` para dinheiro e medidas | Aceito |
 | [0007](0007-migracoes-com-flyway.md) | Esquema versionado com Flyway e Hibernate em modo `validate` | Aceito |
 | [0008](0008-custo-de-desgaste-por-itens.md) | Custo de desgaste do veículo por itens com durabilidade em km | Substituído por 0009 |
-| [0009](0009-desgaste-por-media-por-tipo-de-veiculo.md) | Desgaste do veículo por média fixa para moto e carro | Aceito |
+| [0009](0009-desgaste-por-media-por-tipo-de-veiculo.md) | Desgaste do veículo por média fixa para moto e carro | Substituído por 0013 |
+| [0010](0010-de-entregadores-para-gestao-de-frota.md) | Transformar o controle de entregadores em gestão de frota | Aceito |
+| [0011](0011-choque-de-horario-na-aplicacao-e-no-banco.md) | Impedir choque de horário na aplicação e no banco | Aceito |
+| [0012](0012-administrador-unico-definido-no-ambiente.md) | Administrador único, definido nas variáveis de ambiente | Aceito |
+| [0013](0013-desgaste-por-tipo-de-veiculo-da-frota.md) | Média de desgaste por tipo de veículo da frota | Aceito |
 
 ## Modelo para novos ADRs
 
