@@ -33,14 +33,14 @@ import org.springframework.web.client.RestClientException;
  */
 public class OpenRouteServiceProvedor implements ProvedorDeMapas {
 
-    /** O ORS não tem perfil de moto; para entregas urbanas o perfil de carro é uma boa aproximação. */
     static final String CAMINHO_BUSCA = "/pelias/v1/search";
     static final String CAMINHO_AUTOCOMPLETE = "/pelias/v1/autocomplete";
     static final String CAMINHO_ROTA = "/openrouteservice/v2/directions/{perfil}";
 
+    /** {@code driving-hgv} é o perfil de veículo pesado (heavy goods vehicle) do ORS. */
     private static final Map<PerfilDeRota, String> PERFIS = Map.of(
             PerfilDeRota.CARRO, "driving-car",
-            PerfilDeRota.MOTO, "driving-car");
+            PerfilDeRota.PESADO, "driving-hgv");
 
     private final RestClient http;
     private final PropriedadesMapa.Ors configuracao;
@@ -73,10 +73,11 @@ public class OpenRouteServiceProvedor implements ProvedorDeMapas {
     }
 
     @Override
-    public Trecho rotear(Coordenada origem, Coordenada destino, PerfilDeRota perfil) {
-        Map<String, Object> corpo = Map.of("coordinates", List.of(
-                List.of(origem.longitude(), origem.latitude()),
-                List.of(destino.longitude(), destino.latitude())));
+    public Trecho rotear(List<Coordenada> pontos, PerfilDeRota perfil) {
+        // O ORS usa a ordem [longitude, latitude]
+        Map<String, Object> corpo = Map.of("coordinates", pontos.stream()
+                .map(ponto -> List.of(ponto.longitude(), ponto.latitude()))
+                .toList());
 
         RespostasOrs.Rotas resposta = executar(() -> http.post()
                 .uri(CAMINHO_ROTA, PERFIS.get(perfil))

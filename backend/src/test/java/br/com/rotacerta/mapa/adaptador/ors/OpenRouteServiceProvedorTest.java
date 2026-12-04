@@ -96,21 +96,36 @@ class OpenRouteServiceProvedorTest {
     }
 
     @Test
-    void roteiaComCoordenadasEmLonLatEChaveNoCabecalho() {
+    void roteiaPorTodasAsParadasEmLonLatComChaveNoCabecalho() {
         servidor.expect(requestTo(URL + "/openrouteservice/v2/directions/driving-car"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(header("Authorization", "chave-teste"))
+                .andExpect(jsonPath("$.coordinates.length()").value(3))
                 .andExpect(jsonPath("$.coordinates[0][0]").value(-49.2539))
                 .andExpect(jsonPath("$.coordinates[0][1]").value(-16.6799))
+                .andExpect(jsonPath("$.coordinates[2][1]").value(-16.6799))
                 .andRespond(withSuccess("""
                         {"routes": [{"summary": {"distance": 7404.6, "duration": 812.3}}]}
                         """, MediaType.APPLICATION_JSON));
 
-        Trecho trecho = provedor.rotear(new Coordenada(-16.6799, -49.2539), new Coordenada(-16.71, -49.27),
-                PerfilDeRota.MOTO);
+        Coordenada saida = new Coordenada(-16.6799, -49.2539);
+        Trecho trecho = provedor.rotear(List.of(saida, new Coordenada(-16.71, -49.27), saida), PerfilDeRota.CARRO);
 
         assertThat(trecho.distanciaMetros()).isEqualTo(7404.6);
         assertThat(trecho.duracaoSegundos()).isEqualTo(812.3);
+        servidor.verify();
+    }
+
+    @Test
+    void caminhaoEGuinchoUsamOPerfilDeVeiculoPesado() {
+        servidor.expect(requestTo(URL + "/openrouteservice/v2/directions/driving-hgv"))
+                .andRespond(withSuccess("""
+                        {"routes": [{"summary": {"distance": 55000, "duration": 3600}}]}
+                        """, MediaType.APPLICATION_JSON));
+
+        Trecho trecho = provedor.rotear(List.of(GOIANIA, new Coordenada(-16.33, -48.95)), PerfilDeRota.PESADO);
+
+        assertThat(trecho.distanciaMetros()).isEqualTo(55000);
         servidor.verify();
     }
 
@@ -139,7 +154,7 @@ class OpenRouteServiceProvedorTest {
         servidor.expect(requestTo(URL + "/openrouteservice/v2/directions/driving-car"))
                 .andRespond(withStatus(HttpStatus.NOT_FOUND));
 
-        assertThatThrownBy(() -> provedor.rotear(GOIANIA, new Coordenada(-16.70, -49.27), PerfilDeRota.CARRO))
+        assertThatThrownBy(() -> provedor.rotear(List.of(GOIANIA, new Coordenada(-16.70, -49.27)), PerfilDeRota.CARRO))
                 .isInstanceOf(EnderecoNaoEncontradoException.class);
     }
 
@@ -158,7 +173,7 @@ class OpenRouteServiceProvedorTest {
         servidor.expect(requestTo(URL + "/openrouteservice/v2/directions/driving-car"))
                 .andRespond(withServerError());
 
-        assertThatThrownBy(() -> provedor.rotear(GOIANIA, new Coordenada(-16.70, -49.27), PerfilDeRota.CARRO))
+        assertThatThrownBy(() -> provedor.rotear(List.of(GOIANIA, new Coordenada(-16.70, -49.27)), PerfilDeRota.CARRO))
                 .isInstanceOf(ServicoExternoIndisponivelException.class);
     }
 }

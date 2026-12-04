@@ -1,92 +1,82 @@
 package br.com.rotacerta.relatorio.aplicacao;
 
-import br.com.rotacerta.compartilhado.dominio.RegraDeNegocioException;
-import br.com.rotacerta.corrida.aplicacao.CorridaServico;
-import br.com.rotacerta.corrida.dominio.Corrida;
-import br.com.rotacerta.despesa.aplicacao.DespesaServico;
-import br.com.rotacerta.despesa.dominio.Despesa;
-import br.com.rotacerta.jornada.aplicacao.JornadaServico;
-import br.com.rotacerta.jornada.dominio.Jornada;
-import br.com.rotacerta.relatorio.dominio.ResumoDiario;
-import br.com.rotacerta.relatorio.dominio.ResumoFinanceiro;
+import br.com.rotacerta.relatorio.dominio.ResumoDeCustos;
+import br.com.rotacerta.viagem.aplicacao.DespesaServico;
+import br.com.rotacerta.viagem.aplicacao.FiltroDeViagens;
+import br.com.rotacerta.viagem.aplicacao.ViagemServico;
+import br.com.rotacerta.viagem.dominio.Despesa;
+import br.com.rotacerta.viagem.dominio.Viagem;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
+import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Resumo da jornada (RF12) e do período (RF13). */
+/**
+ * Custos da frota num período (RF16): totais, por veículo, por motorista e por dia.
+ * Cada viagem entra no dia da saída, mesmo que volte no dia seguinte.
+ */
 @Service
 public class RelatorioServico {
 
-    static final long DIAS_MAXIMOS_PERIODO = 366;
-
-    private final JornadaServico jornadaServico;
-    private final CorridaServico corridaServico;
+    private final ViagemServico viagemServico;
     private final DespesaServico despesaServico;
+    private final ZoneId fuso;
 
-    public RelatorioServico(JornadaServico jornadaServico, CorridaServico corridaServico,
-                            DespesaServico despesaServico) {
-        this.jornadaServico = jornadaServico;
-        this.corridaServico = corridaServico;
+    public RelatorioServico(ViagemServico viagemServico, DespesaServico despesaServico, ZoneId fuso) {
+        this.viagemServico = viagemServico;
         this.despesaServico = despesaServico;
+        this.fuso = fuso;
     }
 
     @Transactional(readOnly = true)
-    public ResumoDaJornada resumoDaJornada(UUID entregadorId, UUID jornadaId) {
-        Jornada jornada = jornadaServico.buscar(entregadorId, jornadaId);
-        ResumoFinanceiro resumo = ResumoFinanceiro.consolidar(
-                corridaServico.listarDaJornada(entregadorId, jornadaId),
-                despesaServico.listarDaJornada(entregadorId, jornadaId));
-        return new ResumoDaJornada(jornada, resumo);
-    }
-
-    /** Totais do período e um resumo por dia trabalhado, em ordem cronológica. */
-    @Transactional(readOnly = true)
-    public ResumoDoPeriodo resumoDoPeriodo(UUID entregadorId, LocalDate de, LocalDate ate) {
-        validarPeriodo(de, ate);
-
-        List<Jornada> jornadas = jornadaServico.listar(entregadorId, de, ate);
-        List<UUID> ids = jornadas.stream().map(Jornada::id).toList();
-        List<Corrida> corridas = corridaServico.listarDasJornadas(entregadorId, ids);
-        List<Despesa> despesas = despesaServico.listarDasJornadas(entregadorId, ids);
-
-        Map<UUID, List<Corrida>> corridasPorJornada = corridas.stream()
-                .collect(Collectors.groupingBy(Corrida::jornadaId));
-        Map<UUID, List<Despesa>> despesasPorJornada = despesas.stream()
-                .collect(Collectors.groupingBy(Despesa::jornadaId));
-
-        List<ResumoDiario> dias = jornadas.stream()
-                .sorted(Comparator.comparing(Jornada::data))
-                .map(jornada -> new ResumoDiario(jornada.data(), jornada.id(), ResumoFinanceiro.consolidar(
-                        corridasPorJornada.getOrDefault(jornada.id(), List.of()),
-                        despesasPorJornada.getOrDefault(jornada.id(), List.of()))))
+    public ResumoDoPeriodo resumoDoPeriodo(LocalDate de, LocalDate ate) {
+        List<Viagem> viagens = viagemServico.listar(new FiltroDeViagens(de, ate, null, null, null, false)).stream()
+                .filter(viagem -> saiuEntre(viagem, de, ate))
                 .toList();
+        List<Despesa> despesas = despesaServico.listarDasViagens(viagens.stream().map(Viagem::id).toList());
 
-        return new ResumoDoPeriodo(de, ate, jornadas.size(), ResumoFinanceiro.consolidar(corridas, despesas), dias);
+        Map<UUID, List<Viagem>> porVeiculo = agrupar(viagens, Viagem::veiculoId);
+        Map<UUID, List<Viagem>> porMotorista = agrupar(viagens, Viagem::motoristaId);
+        Map<LocalDate, List<Viagem>> porDia = viagens.stream()
+                .collect(Collectors.groupingBy(this::diaDaSaida, TreeMap::new, Collectors.toList()));
+
+        return new ResumoDoPeriodo(
+                de,
+                ate,
+                ResumoDeCustos.consolidar(viagens, despesas),
+                porVeiculo.entrySet().stream()
+                        .map(grupo -> new ResumoDoPeriodo.PorVeiculo(grupo.getKey(),
+                                ResumoDeCustos.consolidar(grupo.getValue(), despesas)))
+                        .sorted(Comparator.comparing((ResumoDoPeriodo.PorVeiculo item) -> item.resumo().total()).reversed())
+                        .toList(),
+                porMotorista.entrySet().stream()
+                        .map(grupo -> new ResumoDoPeriodo.PorMotorista(grupo.getKey(),
+                                ResumoDeCustos.consolidar(grupo.getValue(), despesas)))
+                        .sorted(Comparator.comparing((ResumoDoPeriodo.PorMotorista item) -> item.resumo().viagens()).reversed())
+                        .toList(),
+                porDia.entrySet().stream()
+                        .map(grupo -> new ResumoDoPeriodo.PorDia(grupo.getKey(),
+                                ResumoDeCustos.consolidar(grupo.getValue(), despesas)))
+                        .toList());
     }
 
-    /** O período tem no máximo 366 dias (RN13). */
-    private static void validarPeriodo(LocalDate de, LocalDate ate) {
-        if (de == null || ate == null) {
-            throw new RegraDeNegocioException("Informe o início e o fim do período.");
-        }
-        if (de.isAfter(ate)) {
-            throw new RegraDeNegocioException("A data inicial deve ser anterior ou igual à data final.");
-        }
-        if (ChronoUnit.DAYS.between(de, ate) + 1 > DIAS_MAXIMOS_PERIODO) {
-            throw new RegraDeNegocioException("O período pode ter no máximo " + DIAS_MAXIMOS_PERIODO + " dias.");
-        }
+    private boolean saiuEntre(Viagem viagem, LocalDate de, LocalDate ate) {
+        LocalDate dia = diaDaSaida(viagem);
+        return !dia.isBefore(de) && !dia.isAfter(ate);
     }
 
-    public record ResumoDaJornada(Jornada jornada, ResumoFinanceiro resumo) {
+    private LocalDate diaDaSaida(Viagem viagem) {
+        return viagem.saida().atZone(fuso).toLocalDate();
     }
 
-    public record ResumoDoPeriodo(LocalDate de, LocalDate ate, int diasTrabalhados, ResumoFinanceiro total,
-                                  List<ResumoDiario> dias) {
+    private static Map<UUID, List<Viagem>> agrupar(List<Viagem> viagens, Function<Viagem, UUID> chave) {
+        return viagens.stream().collect(Collectors.groupingBy(chave));
     }
 }

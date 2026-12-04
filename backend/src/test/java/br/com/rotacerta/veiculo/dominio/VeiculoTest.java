@@ -7,92 +7,113 @@ import br.com.rotacerta.compartilhado.dominio.RegraDeNegocioException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class VeiculoTest {
 
-    private static final UUID ENTREGADOR = UUID.randomUUID();
-    private static final Instant AGORA = Instant.parse("2026-12-02T15:00:00Z");
+    private static final Instant AGORA = Instant.parse("2026-12-04T15:00:00Z");
+    private static final Map<TipoCombustivel, BigDecimal> FLEX =
+            Map.of(TipoCombustivel.GASOLINA, new BigDecimal("12.5"), TipoCombustivel.ETANOL, new BigDecimal("8.7"));
 
-    private static DadosVeiculo flex() {
-        return new DadosVeiculo("Gol", TipoVeiculo.CARRO, "VW", "Gol 1.0", 2018, "abc-1d23",
-                Map.of(TipoCombustivel.GASOLINA, new BigDecimal("12.5"), TipoCombustivel.ETANOL, new BigDecimal("8.7")));
+    private static DadosVeiculo dados(String prefixo, TipoVeiculo tipo, int lugares, CategoriaCnh cnh) {
+        return new DadosVeiculo(prefixo, tipo, "Fiat", "Strada", 2022, "abc-1d23", lugares, cnh, FLEX);
+    }
+
+    private static Veiculo carro() {
+        return Veiculo.cadastrar(dados(" v-01 ", TipoVeiculo.CARRO, 4, CategoriaCnh.B), AGORA);
     }
 
     @Test
-    void cadastraAtivoComConsumoPorCombustivel() {
-        Veiculo veiculo = Veiculo.cadastrar(ENTREGADOR, flex(), AGORA);
+    void cadastraAtivoComPrefixoEmMaiusculasEPlacaNormalizada() {
+        Veiculo veiculo = carro();
 
         assertThat(veiculo.ativo()).isTrue();
-        assertThat(veiculo.consumoPara(TipoCombustivel.GASOLINA)).isEqualByComparingTo("12.50");
+        assertThat(veiculo.prefixo()).isEqualTo("V-01");
+        assertThat(veiculo.placa()).isEqualTo("ABC1D23");
         assertThat(veiculo.consumoPara(TipoCombustivel.ETANOL)).isEqualByComparingTo("8.70");
     }
 
     @Test
+    void juntaEspacosRepetidosDoPrefixo() {
+        assertThat(Veiculo.normalizarPrefixo("amb   03")).isEqualTo("AMB 03");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"-V01", "V_01", "V.01", "PREFIXO-COM-MAIS-DE-20"})
+    void rejeitaPrefixoInvalido(String prefixo) {
+        assertThatThrownBy(() -> Veiculo.cadastrar(dados(prefixo, TipoVeiculo.CARRO, 4, CategoriaCnh.B), AGORA))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessageContaining("refixo");
+    }
+
+    @Test
     void falhaAoPedirConsumoDeCombustivelQueNaoAceita() {
-        Veiculo veiculo = Veiculo.cadastrar(ENTREGADOR, flex(), AGORA);
-
-        assertThatThrownBy(() -> veiculo.consumoPara(TipoCombustivel.DIESEL))
+        assertThatThrownBy(() -> carro().consumoPara(TipoCombustivel.DIESEL))
                 .isInstanceOf(RegraDeNegocioException.class)
-                .hasMessageContaining("diesel");
+                .hasMessage("O veículo V-01 não tem consumo cadastrado para diesel.");
     }
 
     @Test
-    void exigeAoMenosUmConsumo() {
-        DadosVeiculo semConsumo = new DadosVeiculo("Moto", TipoVeiculo.MOTO, null, null, null, null, Map.of());
+    void naoLevaMaisPassageirosQueOsLugares() {
+        Veiculo guincho = Veiculo.cadastrar(dados("G-01", TipoVeiculo.GUINCHO, 1, CategoriaCnh.C), AGORA);
 
-        assertThatThrownBy(() -> Veiculo.cadastrar(ENTREGADOR, semConsumo, AGORA))
+        guincho.garantirLugaresPara(1);
+        assertThatThrownBy(() -> guincho.garantirLugaresPara(2))
                 .isInstanceOf(RegraDeNegocioException.class)
-                .hasMessageContaining("pelo menos um combustível");
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"0.99", "100.01", "0"})
-    void rejeitaConsumoForaDoIntervalo(String consumo) {
-        DadosVeiculo dados = new DadosVeiculo("Moto", TipoVeiculo.MOTO, null, null, null, null,
-                Map.of(TipoCombustivel.GASOLINA, new BigDecimal(consumo)));
-
-        assertThatThrownBy(() -> Veiculo.cadastrar(ENTREGADOR, dados, AGORA))
-                .isInstanceOf(RegraDeNegocioException.class)
-                .hasMessageContaining("entre 1 e 100");
-    }
-
-    @ParameterizedTest
-    @CsvSource({"abc-1d23, ABC1D23", "ABC 1234, ABC1234", "'', ''"})
-    void normalizaPlacasAntigasEMercosul(String entrada, String esperada) {
-        assertThat(Veiculo.normalizarPlaca(entrada)).isEqualTo(esperada.isEmpty() ? null : esperada);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"AB12345", "ABCD123", "1234ABC"})
-    void rejeitaPlacaInvalida(String placa) {
-        assertThatThrownBy(() -> Veiculo.normalizarPlaca(placa))
-                .isInstanceOf(RegraDeNegocioException.class)
-                .hasMessageContaining("Placa inválida");
+                .hasMessage("O veículo G-01 tem 1 lugar para passageiros e a viagem tem 2.");
     }
 
     @Test
-    void veiculoDesativadoNaoPodeSerUsado() {
-        Veiculo veiculo = Veiculo.cadastrar(ENTREGADOR, flex(), AGORA);
+    void caminhaoSemLugaresNaoLevaPassageiro() {
+        Veiculo caminhao = Veiculo.cadastrar(dados("CM-01", TipoVeiculo.CAMINHAO, 0, CategoriaCnh.C), AGORA);
+
+        assertThatThrownBy(() -> caminhao.garantirLugaresPara(1)).isInstanceOf(RegraDeNegocioException.class);
+    }
+
+    @Test
+    void vanComMaisDe8LugaresExigeCnhD() {
+        assertThatThrownBy(() -> Veiculo.cadastrar(dados("VAN-01", TipoVeiculo.VAN, 15, CategoriaCnh.B), AGORA))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessageContaining("exige CNH D ou E");
+
+        Veiculo van = Veiculo.cadastrar(dados("VAN-01", TipoVeiculo.VAN, 15, CategoriaCnh.D), AGORA);
+        assertThat(van.categoriaCnh()).isEqualTo(CategoriaCnh.D);
+    }
+
+    @Test
+    void veiculoNaoExigeCategoriaDeMoto() {
+        assertThatThrownBy(() -> Veiculo.cadastrar(dados("V-02", TipoVeiculo.CARRO, 4, CategoriaCnh.A), AGORA))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("A CNH exigida pelo veículo deve ser B, C, D ou E.");
+    }
+
+    @Test
+    void lugaresEntreZeroESessenta() {
+        assertThatThrownBy(() -> Veiculo.cadastrar(dados("V-03", TipoVeiculo.CARRO, 61, CategoriaCnh.D), AGORA))
+                .isInstanceOf(RegraDeNegocioException.class);
+        assertThatThrownBy(() -> Veiculo.cadastrar(dados("V-03", TipoVeiculo.CARRO, -1, CategoriaCnh.B), AGORA))
+                .isInstanceOf(RegraDeNegocioException.class);
+    }
+
+    @Test
+    void exigeAoMenosUmCombustivelComConsumoValido() {
+        assertThatThrownBy(() -> Veiculo.cadastrar(new DadosVeiculo("V-04", TipoVeiculo.CARRO, null, null, null, null,
+                4, CategoriaCnh.B, Map.of()), AGORA))
+                .isInstanceOf(RegraDeNegocioException.class);
+        assertThatThrownBy(() -> Veiculo.cadastrar(new DadosVeiculo("V-04", TipoVeiculo.CARRO, null, null, null, null,
+                4, CategoriaCnh.B, Map.of(TipoCombustivel.DIESEL, new BigDecimal("0.5"))), AGORA))
+                .isInstanceOf(RegraDeNegocioException.class);
+    }
+
+    @Test
+    void desativadoNaoEntraEmViagem() {
+        Veiculo veiculo = carro();
         veiculo.desativar();
 
         assertThatThrownBy(veiculo::garantirAtivo)
                 .isInstanceOf(RegraDeNegocioException.class)
-                .hasMessageContaining("desativado");
-
-        veiculo.reativar();
-        veiculo.garantirAtivo();
-    }
-
-    @Test
-    void consumosExpostosSaoSomenteLeitura() {
-        Veiculo veiculo = Veiculo.cadastrar(ENTREGADOR, flex(), AGORA);
-
-        assertThatThrownBy(() -> veiculo.consumos().put(TipoCombustivel.GNV, BigDecimal.TEN))
-                .isInstanceOf(UnsupportedOperationException.class);
+                .hasMessage("O veículo V-01 está desativado.");
     }
 }

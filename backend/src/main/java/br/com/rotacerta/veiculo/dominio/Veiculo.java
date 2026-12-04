@@ -12,9 +12,16 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-/** Veículo de um entregador, com o consumo médio para cada combustível que aceita. */
+/**
+ * Veículo da frota (carro, caminhonete, van, caminhão ou guincho), identificado pelo prefixo, com os lugares
+ * para passageiros, a categoria de CNH exigida e o consumo por combustível.
+ */
 public final class Veiculo {
 
+    static final int TAMANHO_MAXIMO_PREFIXO = 20;
+    static final int LUGARES_MAXIMO = 60;
+    /** Acima disso o veículo é de transporte de passageiros e exige CNH D (CTB, art. 143). */
+    static final int LUGARES_MAXIMO_CATEGORIA_B_C = 8;
     static final BigDecimal CONSUMO_MINIMO = BigDecimal.ONE;
     static final BigDecimal CONSUMO_MAXIMO = new BigDecimal("100");
     static final int ANO_MINIMO = 1950;
@@ -22,40 +29,42 @@ public final class Veiculo {
 
     /** Placa no padrão antigo (ABC1234) ou Mercosul (ABC1D23). */
     private static final Pattern PADRAO_PLACA = Pattern.compile("^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$");
+    /** Letras, números, hífen, barra e espaço; começa com letra ou número (ex.: V-01, AMB 03, 12/A). */
+    private static final Pattern PADRAO_PREFIXO = Pattern.compile("^[A-Z0-9][A-Z0-9 /-]*$");
 
     private final UUID id;
-    private final UUID entregadorId;
     private final Instant criadoEm;
-    private String apelido;
+    private String prefixo;
     private TipoVeiculo tipo;
     private String marca;
     private String modelo;
     private Integer ano;
     private String placa;
+    private int lugares;
+    private CategoriaCnh categoriaCnh;
     private Map<TipoCombustivel, BigDecimal> consumos;
     private boolean ativo;
 
-    private Veiculo(UUID id, UUID entregadorId, DadosVeiculo dados, boolean ativo, Instant criadoEm) {
+    private Veiculo(UUID id, DadosVeiculo dados, boolean ativo, Instant criadoEm) {
         this.id = Validar.obrigatorio(id, "id");
-        this.entregadorId = Validar.obrigatorio(entregadorId, "entregador");
         this.criadoEm = Validar.obrigatorio(criadoEm, "criadoEm");
         this.ativo = ativo;
         aplicar(dados);
     }
 
-    public static Veiculo cadastrar(UUID entregadorId, DadosVeiculo dados, Instant agora) {
-        return new Veiculo(UUID.randomUUID(), entregadorId, dados, true, agora);
+    public static Veiculo cadastrar(DadosVeiculo dados, Instant agora) {
+        return new Veiculo(UUID.randomUUID(), dados, true, agora);
     }
 
-    public static Veiculo reconstituir(UUID id, UUID entregadorId, DadosVeiculo dados, boolean ativo, Instant criadoEm) {
-        return new Veiculo(id, entregadorId, dados, ativo, criadoEm);
+    public static Veiculo reconstituir(UUID id, DadosVeiculo dados, boolean ativo, Instant criadoEm) {
+        return new Veiculo(id, dados, ativo, criadoEm);
     }
 
     public void atualizar(DadosVeiculo dados) {
         aplicar(dados);
     }
 
-    /** Veículos não são apagados porque corridas antigas fazem referência a eles (RN09). */
+    /** Veículos não são apagados porque viagens antigas fazem referência a eles. Desativado, sai da escala. */
     public void desativar() {
         this.ativo = false;
     }
@@ -64,31 +73,73 @@ public final class Veiculo {
         this.ativo = true;
     }
 
-    /** Consumo em km/l para o combustível; falha se o veículo não aceitar esse combustível (RN06). */
+    /** Consumo em km/l para o combustível; falha se o veículo não aceitar esse combustível. */
     public BigDecimal consumoPara(TipoCombustivel combustivel) {
         BigDecimal consumo = consumos.get(combustivel);
         if (consumo == null) {
-            throw new RegraDeNegocioException("O veículo \"%s\" não tem consumo cadastrado para %s."
-                    .formatted(apelido, combustivel.descricao()));
+            throw new RegraDeNegocioException("O veículo %s não tem consumo cadastrado para %s."
+                    .formatted(prefixo, combustivel.descricao()));
         }
         return consumo;
     }
 
     public void garantirAtivo() {
         if (!ativo) {
-            throw new RegraDeNegocioException("O veículo \"%s\" está desativado.".formatted(apelido));
+            throw new RegraDeNegocioException("O veículo %s está desativado.".formatted(prefixo));
+        }
+    }
+
+    /** A viagem não pode levar mais passageiros do que o veículo comporta (RN03). */
+    public void garantirLugaresPara(int passageiros) {
+        if (passageiros > lugares) {
+            throw new RegraDeNegocioException("O veículo %s tem %d %s para passageiros e a viagem tem %d."
+                    .formatted(prefixo, lugares, lugares == 1 ? "lugar" : "lugares", passageiros));
         }
     }
 
     private void aplicar(DadosVeiculo dados) {
         Validar.obrigatorio(dados, "dados do veículo");
-        this.apelido = Validar.textoObrigatorio(dados.apelido(), "apelido", 60);
+        this.prefixo = normalizarPrefixo(dados.prefixo());
         this.tipo = Validar.obrigatorio(dados.tipo(), "tipo");
         this.marca = Validar.textoOpcional(dados.marca(), "marca", 60);
         this.modelo = Validar.textoOpcional(dados.modelo(), "modelo", 60);
         this.ano = validarAno(dados.ano());
         this.placa = normalizarPlaca(dados.placa());
+        this.lugares = validarLugares(dados.lugares());
+        this.categoriaCnh = validarCategoria(dados.categoriaCnh(), lugares);
         this.consumos = validarConsumos(dados.consumos());
+    }
+
+    /** Prefixos são guardados em maiúsculas e sem espaços repetidos: "v-01" e "V-01" são o mesmo (RN02). */
+    public static String normalizarPrefixo(String prefixo) {
+        String normalizado = Validar.textoObrigatorio(prefixo, "prefixo", TAMANHO_MAXIMO_PREFIXO)
+                .replaceAll("\\s+", " ")
+                .toUpperCase(Locale.ROOT);
+        if (!PADRAO_PREFIXO.matcher(normalizado).matches()) {
+            throw new RegraDeNegocioException("Prefixo inválido. Use letras, números, hífen ou barra, como V-01.");
+        }
+        return normalizado;
+    }
+
+    private static int validarLugares(Integer lugares) {
+        Validar.obrigatorio(lugares, "lugares");
+        if (lugares < 0 || lugares > LUGARES_MAXIMO) {
+            throw new RegraDeNegocioException("Os lugares para passageiros devem estar entre 0 e " + LUGARES_MAXIMO + ".");
+        }
+        return lugares;
+    }
+
+    /** A categoria exigida é B, C, D ou E; com mais de 8 lugares para passageiros, no mínimo D (RN11). */
+    private static CategoriaCnh validarCategoria(CategoriaCnh categoria, int lugares) {
+        Validar.obrigatorio(categoria, "categoria de CNH exigida");
+        if (!categoria.podeSerExigidaPorVeiculo()) {
+            throw new RegraDeNegocioException("A CNH exigida pelo veículo deve ser B, C, D ou E.");
+        }
+        if (lugares > LUGARES_MAXIMO_CATEGORIA_B_C && !categoria.cobre(CategoriaCnh.D)) {
+            throw new RegraDeNegocioException(
+                    "Veículo com mais de " + LUGARES_MAXIMO_CATEGORIA_B_C + " lugares para passageiros exige CNH D ou E.");
+        }
+        return categoria;
     }
 
     private static Integer validarAno(Integer ano) {
@@ -130,12 +181,8 @@ public final class Veiculo {
         return id;
     }
 
-    public UUID entregadorId() {
-        return entregadorId;
-    }
-
-    public String apelido() {
-        return apelido;
+    public String prefixo() {
+        return prefixo;
     }
 
     public TipoVeiculo tipo() {
@@ -156,6 +203,14 @@ public final class Veiculo {
 
     public String placa() {
         return placa;
+    }
+
+    public int lugares() {
+        return lugares;
+    }
+
+    public CategoriaCnh categoriaCnh() {
+        return categoriaCnh;
     }
 
     public Map<TipoCombustivel, BigDecimal> consumos() {

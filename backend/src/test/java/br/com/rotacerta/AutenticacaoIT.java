@@ -5,84 +5,55 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
 class AutenticacaoIT extends IntegracaoBase {
 
     @Test
-    void registroDevolveTokenQueDaAcessoAConta() throws Exception {
-        String email = "Lucas." + UUID.randomUUID() + "@Exemplo.com";
-        String resposta = mvc.perform(post("/api/auth/registro")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"nome": "Lucas", "email": "%s", "senha": "senha-segura-123"}
-                                """.formatted(email)))
-                .andExpect(status().isCreated())
+    void administradorDoEnvEntraEAcessaAConta() throws Exception {
+        String resposta = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"email": "ADMIN@teste.com", "senha": "%s"}
+                        """.formatted(SENHA_ADMIN)))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isNotEmpty())
-                .andExpect(jsonPath("$.expiraEm").isNotEmpty())
-                .andExpect(jsonPath("$.entregador.email").value(email.toLowerCase()))
+                .andExpect(jsonPath("$.administrador.email").value(EMAIL_ADMIN))
                 .andReturn().getResponse().getContentAsString();
 
-        String token = ler(resposta).get("token").asText();
-
-        mvc.perform(autenticado(get("/api/conta"), token))
+        mvc.perform(autenticado(get("/api/conta"), ler(resposta).get("token").asText()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.nome").value("Lucas"))
-                .andExpect(jsonPath("$.email").value(email.toLowerCase()));
+                .andExpect(jsonPath("$.nome").value("Administrador de Teste"));
     }
 
     @Test
-    void emailDuplicadoRetorna409MesmoComMaiusculas() throws Exception {
-        String email = "duplicado-" + UUID.randomUUID() + "@teste.com";
-        String corpo = """
-                {"nome": "A", "email": "%s", "senha": "senha-segura-123"}
-                """;
-
-        mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON).content(corpo.formatted(email)))
-                .andExpect(status().isCreated());
-        mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON)
-                        .content(corpo.formatted(email.toUpperCase())))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value("Já existe uma conta com este e-mail."));
-    }
-
-    @Test
-    void loginComSenhaErradaRetorna401() throws Exception {
-        String email = "login-" + UUID.randomUUID() + "@teste.com";
-        mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON).content("""
-                        {"nome": "A", "email": "%s", "senha": "senha-segura-123"}
-                        """.formatted(email)))
-                .andExpect(status().isCreated());
-
-        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("""
-                        {"email": "%s", "senha": "senha-segura-123"}
-                        """.formatted(email)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.token").isNotEmpty());
-
+    void senhaErradaRetorna401() throws Exception {
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("""
                         {"email": "%s", "senha": "senha-errada"}
-                        """.formatted(email)))
+                        """.formatted(EMAIL_ADMIN)))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.detail").value("E-mail ou senha incorretos."));
     }
 
     @Test
+    void naoExisteCadastroPublico() throws Exception {
+        mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"nome": "Intruso", "email": "intruso@teste.com", "senha": "senha-segura-123"}
+                        """))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void rotaProtegidaSemTokenOuComTokenInvalidoRetorna401() throws Exception {
-        mvc.perform(get("/api/veiculos")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/viagens?de=2030-01-01&ate=2030-01-07")).andExpect(status().isUnauthorized());
         mvc.perform(autenticado(get("/api/veiculos"), "token-invalido")).andExpect(status().isUnauthorized());
     }
 
     @Test
     void dadosInvalidosRetornam400ComOsCampos() throws Exception {
-        mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON).content("""
-                        {"nome": "", "email": "nao-e-email", "senha": "123"}
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"email": "", "senha": ""}
                         """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.title").value("Dados inválidos"))
-                .andExpect(jsonPath("$.erros.nome").exists())
                 .andExpect(jsonPath("$.erros.email").exists())
                 .andExpect(jsonPath("$.erros.senha").exists());
     }

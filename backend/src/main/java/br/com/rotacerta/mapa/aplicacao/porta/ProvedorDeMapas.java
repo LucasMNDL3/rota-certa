@@ -27,8 +27,8 @@ public interface ProvedorDeMapas {
     List<LocalEncontrado> sugerir(String texto, int limite);
 
     /**
-     * Calcula a rota pela malha viária.
+     * Calcula a rota pela malha viária passando pelos pontos na ordem dada (pelo menos dois).
      * Lança {@code EnderecoNaoEncontradoException} se não houver rota possível entre os pontos.
      */
-    Trecho rotear(Coordenada origem, Coordenada destino, PerfilDeRota perfil);
+    Trecho rotear(List<Coordenada> pontos, PerfilDeRota perfil);
 }

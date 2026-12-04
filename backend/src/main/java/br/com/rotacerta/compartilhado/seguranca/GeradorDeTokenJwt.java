@@ -2,7 +2,7 @@ package br.com.rotacerta.compartilhado.seguranca;
 
 import br.com.rotacerta.conta.aplicacao.TokenEmitido;
 import br.com.rotacerta.conta.aplicacao.porta.GeradorDeToken;
-import br.com.rotacerta.conta.dominio.Entregador;
+import br.com.rotacerta.conta.dominio.Administrador;
 import java.time.Clock;
 import java.time.Instant;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -27,16 +27,16 @@ public class GeradorDeTokenJwt implements GeradorDeToken {
     }
 
     @Override
-    public TokenEmitido gerar(Entregador entregador) {
+    public TokenEmitido gerar(Administrador administrador) {
         Instant agora = relogio.instant();
         Instant expiraEm = agora.plus(propriedades.expiracao());
 
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(propriedades.emissor())
-                .subject(entregador.id().toString())
+                .subject(administrador.id().toString())
                 .issuedAt(agora)
                 .expiresAt(expiraEm)
-                .claim("nome", entregador.nome())
+                .claim("nome", administrador.nome())
                 .build();
 
         JwsHeader cabecalho = JwsHeader.with(MacAlgorithm.HS256).build();

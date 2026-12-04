@@ -45,6 +45,15 @@ server:
   shutdown: graceful
 
 rotacerta:
+  # Fuso usado para "dias" (afastamentos, filtros por data) e para as horas nas mensagens
+  fuso-horario: ${FUSO_HORARIO:America/Sao_Paulo}
+
+  # Administrador único, criado ou atualizado na inicialização (ADR 0012). A senha do .env é a que vale.
+  admin:
+    nome: ${ADMIN_NOME:Administrador}
+    email: ${ADMIN_EMAIL:admin@rotacerta.local}
+    senha: ${ADMIN_SENHA:rotacerta123}
+
   jwt:
     segredo: ${JWT_SECRET:}
     expiracao: ${JWT_EXPIRACAO:8h}
@@ -54,9 +63,12 @@ rotacerta:
     origens: ${CORS_ORIGENS:http://localhost:5173,http://localhost:3000}
 
   desgaste:
-    # Média de desgaste por km (manutenção, pneus e desvalorização). Fontes em docs/adr/0009.
-    moto-por-km: ${DESGASTE_MOTO_POR_KM:0.20}
+    # Média de desgaste por km (manutenção, pneus e desvalorização) por tipo de veículo. Fontes em docs/adr/0013.
     carro-por-km: ${DESGASTE_CARRO_POR_KM:0.30}
+    caminhonete-por-km: ${DESGASTE_CAMINHONETE_POR_KM:0.55}
+    van-por-km: ${DESGASTE_VAN_POR_KM:0.65}
+    caminhao-por-km: ${DESGASTE_CAMINHAO_POR_KM:1.00}
+    guincho-por-km: ${DESGASTE_GUINCHO_POR_KM:0.90}
 
   mapa:
     # auto = OpenRouteService se ORS_API_KEY estiver definida; caso contrário, provedor simulado

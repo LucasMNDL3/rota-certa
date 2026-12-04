@@ -1,6 +1,5 @@
 package br.com.rotacerta.veiculo.adaptador.web;
 
-import br.com.rotacerta.compartilhado.seguranca.IdEntregador;
 import br.com.rotacerta.veiculo.adaptador.web.VeiculoDtos.VeiculoRequest;
 import br.com.rotacerta.veiculo.adaptador.web.VeiculoDtos.VeiculoResponse;
 import br.com.rotacerta.veiculo.aplicacao.VeiculoServico;
@@ -27,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/veiculos")
-@Tag(name = "Veículos", description = "Cadastro de veículos e consumo por combustível")
+@Tag(name = "Veículos", description = "Frota: prefixo, lugares e consumo por combustível")
 class VeiculoController {
 
     private final VeiculoServico servico;
@@ -43,43 +42,40 @@ class VeiculoController {
     }
 
     @GetMapping
-    @Operation(summary = "Lista os veículos do entregador")
-    List<VeiculoResponse> listar(@IdEntregador UUID entregadorId,
-                                 @RequestParam(defaultValue = "false") boolean incluirInativos) {
-        return servico.listar(entregadorId, incluirInativos).stream().map(this::resposta).toList();
+    @Operation(summary = "Lista os veículos da frota, ordenados pelo prefixo")
+    List<VeiculoResponse> listar(@RequestParam(defaultValue = "false") boolean incluirInativos) {
+        return servico.listar(incluirInativos).stream().map(this::resposta).toList();
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Busca um veículo")
-    VeiculoResponse buscar(@IdEntregador UUID entregadorId, @PathVariable UUID id) {
-        return resposta(servico.buscar(entregadorId, id));
+    VeiculoResponse buscar(@PathVariable UUID id) {
+        return resposta(servico.buscar(id));
     }
 
     @PostMapping
     @Operation(summary = "Cadastra um veículo")
-    ResponseEntity<VeiculoResponse> cadastrar(@IdEntregador UUID entregadorId,
-                                              @Valid @RequestBody VeiculoRequest requisicao) {
-        VeiculoResponse criado = resposta(servico.cadastrar(entregadorId, requisicao.paraDominio()));
+    ResponseEntity<VeiculoResponse> cadastrar(@Valid @RequestBody VeiculoRequest requisicao) {
+        VeiculoResponse criado = resposta(servico.cadastrar(requisicao.paraDominio()));
         return ResponseEntity.created(URI.create("/api/veiculos/" + criado.id())).body(criado);
     }
 
     @PutMapping("/{id}")
     @Operation(summary = "Atualiza um veículo")
-    VeiculoResponse atualizar(@IdEntregador UUID entregadorId, @PathVariable UUID id,
-                              @Valid @RequestBody VeiculoRequest requisicao) {
-        return resposta(servico.atualizar(entregadorId, id, requisicao.paraDominio()));
+    VeiculoResponse atualizar(@PathVariable UUID id, @Valid @RequestBody VeiculoRequest requisicao) {
+        return resposta(servico.atualizar(id, requisicao.paraDominio()));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Desativa um veículo", description = "Veículos não são apagados porque corridas antigas fazem referência a eles (RN09).")
-    void desativar(@IdEntregador UUID entregadorId, @PathVariable UUID id) {
-        servico.desativar(entregadorId, id);
+    @Operation(summary = "Desativa um veículo", description = "Veículos não são apagados porque viagens antigas fazem referência a eles.")
+    void desativar(@PathVariable UUID id) {
+        servico.desativar(id);
     }
 
     @PostMapping("/{id}/reativacao")
     @Operation(summary = "Reativa um veículo desativado")
-    VeiculoResponse reativar(@IdEntregador UUID entregadorId, @PathVariable UUID id) {
-        return resposta(servico.reativar(entregadorId, id));
+    VeiculoResponse reativar(@PathVariable UUID id) {
+        return resposta(servico.reativar(id));
     }
 }

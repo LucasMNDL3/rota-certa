@@ -55,8 +55,11 @@ public class ProvedorDeMapasSimulado implements ProvedorDeMapas {
     }
 
     @Override
-    public Trecho rotear(Coordenada origem, Coordenada destino, PerfilDeRota perfil) {
-        double metros = origem.distanciaEmLinhaRetaMetros(destino) * FATOR_TORTUOSIDADE;
+    public Trecho rotear(List<Coordenada> pontos, PerfilDeRota perfil) {
+        double metros = 0;
+        for (int i = 1; i < pontos.size(); i++) {
+            metros += pontos.get(i - 1).distanciaEmLinhaRetaMetros(pontos.get(i)) * FATOR_TORTUOSIDADE;
+        }
         double segundos = metros / (VELOCIDADE_MEDIA_KMH / 3.6);
         return new Trecho(metros, segundos);
     }
