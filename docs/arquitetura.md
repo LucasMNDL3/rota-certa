@@ -216,7 +216,7 @@ Um único `@RestControllerAdvice` converte exceções em respostas **Problem Det
 frontend/src/
 ├── api/              cliente HTTP (fetch), funções por recurso e chaves do cache
 ├── auth/             contexto de autenticação e rota protegida
-├── components/       UI kit próprio, visor de bomba, placa Mercosul, aviso de choques
+├── components/       UI kit próprio, logo, visor de custos, placa Mercosul, aviso de choques
 ├── features/
 │   ├── agenda/       linha do tempo (semana e dia) e lista para o celular
 │   ├── viagens/      lista, formulário com disponibilidade, página da viagem, despesas
@@ -230,7 +230,8 @@ frontend/src/
 - **Estado do servidor** fica no TanStack Query (cache, revalidação e invalidação após gravações). Não há store global.
 - **Formulários** usam React Hook Form + Zod, com as mesmas regras de validação da API.
 - **Aviso antecipado de choque:** o formulário de viagem consulta `GET /api/viagens/disponibilidade` assim que saída e retorno estão preenchidos e bloqueia, com o motivo, veículos, motoristas e passageiros ocupados. Também avisa CNH incompatível, CNH vencida e lotação, com as regras repetidas em `lib/cnh.ts`. O backend confere tudo de novo ao salvar.
-- **Linha do tempo:** cada viagem é posicionada em porcentagem da janela (semana ou dia) por `posicaoNoIntervalo`. Como as regras de choque impedem sobreposição num mesmo veículo ou motorista, cada linha tem uma faixa só.
+- **Linha do tempo:** na semana, `distribuirNaSemana` coloca cada viagem e afastamento nos dias inteiros que eles tocam, com hora e destino escritos; o que divide um dia (o mesmo carro de manhã e à tarde) vai para outra faixa da linha. No dia, `posicaoNoIntervalo` posiciona as barras em porcentagem das 24 horas, e como as regras de choque impedem sobreposição num mesmo veículo ou motorista, uma faixa basta.
+- **Identidade visual:** tokens de cor e fonte no `@theme` do Tailwind (`index.css`): grafite, laranja e branco, com cores de situação reservadas (alerta, sucesso, perigo) e a Archivo variável, mais larga nos títulos. Os botões compartilham `estiloBotao`, usado também pelos links que parecem botão.
 - **Horários:** os campos de data e hora são lidos no fuso de Brasília (sem horário de verão desde 2019, `-03:00`) e enviados em UTC.
 
 ## 5. Implantação local
