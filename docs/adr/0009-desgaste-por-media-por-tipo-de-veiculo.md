@@ -1,6 +1,6 @@
 # 0009. Desgaste do veículo por média fixa para moto e carro
 
-- **Status:** Aceito
+- **Status:** Substituído por [0013](0013-desgaste-por-tipo-de-veiculo-da-frota.md)
 - **Data:** 2026-12-02
 - **Substitui:** [0008](0008-custo-de-desgaste-por-itens.md)
 

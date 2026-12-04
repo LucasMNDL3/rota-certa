@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
 import br.com.rotacerta.compartilhado.dominio.RegraDeNegocioException;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class TrajetoTest {
@@ -17,7 +18,7 @@ class TrajetoTest {
         LocalEncontrado origem = new LocalEncontrado("A", GOIANIA);
         LocalEncontrado destino = new LocalEncontrado("B", BRASILIA);
 
-        Trajeto trajeto = Trajeto.de(origem, destino, new Trecho(7_404.6, 61));
+        Trajeto trajeto = Trajeto.de(List.of(origem, destino), new Trecho(7_404.6, 61));
 
         assertThat(trajeto.distanciaKm()).isEqualByComparingTo("7.40");
         assertThat(trajeto.duracaoMinutos()).isEqualTo(2);

@@ -58,3 +58,15 @@
     }
   }
 }
+
+/*
+ * Afastamentos aparecem com as listras de sinalização de obra: o motorista está "fora da pista".
+ * Usadas na agenda e na lista de afastamentos.
+ */
+@utility faixa-de-obra {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--color-faixa) 0 8px,
+    var(--color-asfalto) 8px 16px
+  );
+}

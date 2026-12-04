@@ -3,8 +3,8 @@ import { BombaDisplay } from '../../components/BombaDisplay'
 import { Logo } from '../../components/Logo'
 
 /**
- * Moldura das telas de entrar e criar conta. Ao lado do formulário, um exemplo real
- * do cálculo explica o produto em um olhar (RN07: 7,4 km de moto a 38 km/l, gasolina a R$ 6,29).
+ * Moldura da tela de entrada. Ao lado do formulário, um exemplo real do cálculo explica o produto
+ * em um olhar: van a diesel que faz 9 km/l, 112 km ida e volta, diesel a R$ 6,10.
  */
 export function TelaDeAcesso({ titulo, subtitulo, children }: { titulo: string; subtitulo: string; children: ReactNode }) {
   return (
@@ -19,20 +19,20 @@ export function TelaDeAcesso({ titulo, subtitulo, children }: { titulo: string; 
 
         <aside className="md:pt-24" aria-labelledby="titulo-exemplo">
           <h2 id="titulo-exemplo" className="text-lg font-bold">
-            Quanto custou aquela entrega?
+            Uma agenda que não deixa marcar errado
           </h2>
           <p className="mt-1 max-w-md text-asfalto-suave">
-            Você informa saída e entrega. O RotaCerta busca a distância no mapa e usa o consumo do seu veículo para
-            mostrar o gasto de combustível de cada corrida.
+            Você marca saída, destinos e horários. O RotaCerta confere se o veículo, o motorista e os passageiros
+            estão livres, calcula a distância no mapa e mostra o custo de cada viagem.
           </p>
           <div className="mt-5 max-w-md">
             <BombaDisplay
-              legenda="Exemplo: moto que faz 38 km/l, gasolina a R$ 6,29"
-              destaque={{ rotulo: 'Total a pagar', unidade: 'R$', valor: 1.22, casas: 2, inteiros: 3, acessivel: 'R$ 1,22' }}
+              legenda="Exemplo: van que faz 9 km/l, Goiânia–Anápolis ida e volta, diesel a R$ 6,10"
+              destaque={{ rotulo: 'Combustível', unidade: 'R$', valor: 75.91, casas: 2, inteiros: 3, acessivel: 'R$ 75,91' }}
               leituras={[
-                { rotulo: 'Distância', unidade: 'km', valor: 7.4, casas: 2, inteiros: 3, acessivel: '7,4 km' },
-                { rotulo: 'Litros', unidade: 'L', valor: 0.195, casas: 3, inteiros: 2, acessivel: '0,195 litro' },
-                { rotulo: 'Preço do litro', unidade: 'R$', valor: 6.29, casas: 3, inteiros: 2, acessivel: 'R$ 6,290' },
+                { rotulo: 'Distância', unidade: 'km', valor: 112, casas: 1, inteiros: 4, acessivel: '112 km' },
+                { rotulo: 'Litros', unidade: 'L', valor: 12.444, casas: 3, inteiros: 2, acessivel: '12,444 litros' },
+                { rotulo: 'Preço do diesel', unidade: 'R$', valor: 6.1, casas: 3, inteiros: 2, acessivel: 'R$ 6,100' },
               ]}
             />
           </div>

@@ -2,6 +2,38 @@
 
 Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.0.0] - 2026-12-04
+
+O RotaCerta deixa de ser um controle de custos para entregadores e passa a ser uma agenda de frota ([ADR 0010](docs/adr/0010-de-entregadores-para-gestao-de-frota.md)).
+
+### Adicionado
+
+- Agenda da frota na semana ou num dia, com uma linha por veículo ou por motorista. No celular, a semana aparece em lista. Clicar num espaço livre abre uma viagem já com o dia, o horário e o recurso preenchidos.
+- Viagens com veículo, motorista, passageiros, local de saída, até 10 destinos em ordem, volta à origem, saída e retorno com data e hora, combustível, observação e despesas.
+- Choque de horário recusado para veículo, motorista e passageiro, com a resposta `409` listando todos os choques e um link para cada viagem que ocupa o horário ([ADR 0011](docs/adr/0011-choque-de-horario-na-aplicacao-e-no-banco.md)).
+- Restrições de exclusão no PostgreSQL (`btree_gist`) para veículo, motorista e afastamentos, valendo também para gravações simultâneas.
+- Consulta de disponibilidade: o formulário mostra quem está ocupado no horário, e por quê, antes de salvar.
+- Motoristas com categoria e validade da CNH. A viagem confere se a CNH cobre a exigida pelo veículo e se vale até o fim da viagem.
+- Afastamentos de motoristas: férias, atestado, folga, licença e outros. Motorista afastado não entra na escala e um afastamento não é aceito sobre uma viagem marcada.
+- Passageiros, com documento opcional e único.
+- Prefixo único por veículo, lugares para passageiros e CNH exigida. A viagem não leva mais passageiros que os lugares do veículo.
+- Tipos de veículo da frota: carro, caminhonete, van, caminhão e guincho, cada um com sua média de desgaste ([ADR 0013](docs/adr/0013-desgaste-por-tipo-de-veiculo-da-frota.md)).
+- Rotas com várias paradas e perfil de veículo pesado (`driving-hgv`) para caminhão e guincho.
+- Cancelamento de viagem com motivo, liberando o horário.
+- Relatório do período por veículo, por motorista e por dia, com custo por km e por passageiro.
+- Fuso horário configurável (`FUSO_HORARIO`, padrão `America/Sao_Paulo`) para os dias da agenda e as mensagens.
+
+### Alterado
+
+- Um único login, o do administrador, criado e atualizado a partir de `ADMIN_NOME`, `ADMIN_EMAIL` e `ADMIN_SENHA` ([ADR 0012](docs/adr/0012-administrador-unico-definido-no-ambiente.md)). O token passa a exigir o claim `papel = ADMIN`, então tokens da versão 0.x deixam de valer.
+- Custos passam a ser da viagem: combustível, desgaste e despesas.
+- Médias de desgaste configuráveis por `DESGASTE_CARRO_POR_KM`, `DESGASTE_CAMINHONETE_POR_KM`, `DESGASTE_VAN_POR_KM`, `DESGASTE_CAMINHAO_POR_KM` e `DESGASTE_GUINCHO_POR_KM`.
+
+### Removido
+
+- Cadastro de entregadores, jornadas e corridas. A migração `V4` apaga esses dados e mantém os veículos: eles recebem os prefixos V-01, V-02…, 4 lugares e CNH B, e as motos passam a carro. Ajuste-os depois da atualização.
+- Veículo do tipo moto e a variável `DESGASTE_MOTO_POR_KM`.
+
 ## [0.4.0] - 2026-12-02
 
 ### Adicionado

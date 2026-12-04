@@ -1,15 +1,30 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Car, Motorbike, Plus } from 'lucide-react'
+import { Car, Caravan, Plus, Truck, Wrench } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { mensagemDeErro } from '../../api/cliente'
 import { api, chaves } from '../../api/endpoints'
-import { Aviso, Botao, Carregando, Superficie, Vazio } from '../../components/ui'
-import { NOMES_COMBUSTIVEL, UNIDADE_CONSUMO, formatarConsumo, formatarCustoPorKm } from '../../lib/formatar'
-import type { TipoCombustivel, Veiculo, VeiculoEntrada } from '../../types/api'
+import { Aviso, Botao, CabecalhoDePagina, Carregando, Selo, Superficie, Vazio } from '../../components/ui'
+import {
+  NOMES_COMBUSTIVEL,
+  NOMES_TIPO_VEICULO,
+  UNIDADE_CONSUMO,
+  formatarConsumo,
+  formatarCustoPorKm,
+} from '../../lib/formatar'
+import type { TipoCombustivel, TipoVeiculo, Veiculo, VeiculoEntrada } from '../../types/api'
+import { PlacaMercosul } from '../../components/PlacaMercosul'
 import { FormVeiculo } from './FormVeiculo'
 
 type Edicao = { modo: 'novo' } | { modo: 'editar'; veiculo: Veiculo } | null
+
+const ICONES: Record<TipoVeiculo, typeof Car> = {
+  CARRO: Car,
+  CAMINHONETE: Truck,
+  VAN: Caravan,
+  CAMINHAO: Truck,
+  GUINCHO: Wrench,
+}
 
 export function VeiculosPage() {
   const queryClient = useQueryClient()
@@ -48,21 +63,30 @@ export function VeiculosPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-3xl font-extrabold tracking-tight">Veículos</h1>
-        {!edicao && (
-          <Botao variante="secundario" icone={<Plus className="size-4" aria-hidden="true" />} onClick={() => setEdicao({ modo: 'novo' })}>
-            Cadastrar
-          </Botao>
-        )}
-      </div>
+      <CabecalhoDePagina
+        titulo="Veículos"
+        descricao="A frota: prefixo, lugares, CNH exigida e consumo de cada veículo."
+        acoes={
+          !edicao && (
+            <Botao
+              variante="secundario"
+              icone={<Plus className="size-4" aria-hidden="true" />}
+              onClick={() => setEdicao({ modo: 'novo' })}
+            >
+              Cadastrar
+            </Botao>
+          )
+        }
+      />
 
       {edicao && (
-        <Superficie className="mt-4 p-4 sm:p-6">
-          <p className="mb-4 text-lg font-bold">{edicao.modo === 'novo' ? 'Novo veículo' : `Editar ${edicao.veiculo.apelido}`}</p>
+        <Superficie className="mt-4 max-w-3xl p-4 sm:p-6">
+          <p className="mb-4 text-lg font-bold">
+            {edicao.modo === 'novo' ? 'Novo veículo' : `Editar ${edicao.veiculo.prefixo}`}
+          </p>
           {edicao.modo === 'editar' && (
             <p className="-mt-2 mb-4 text-sm text-asfalto-suave">
-              Mudar o consumo vale para as próximas corridas. As já registradas mantêm o custo calculado na hora.
+              Mudar o consumo vale para as próximas viagens. As já salvas mantêm o custo calculado na hora.
             </p>
           )}
           <FormVeiculo
@@ -100,12 +124,12 @@ export function VeiculosPage() {
         !edicao && (
           <Vazio
             titulo="Nenhum veículo cadastrado"
-            texto="Cadastre sua moto ou carro com o consumo médio. É dele que sai o custo de cada corrida."
+            texto="Cadastre os veículos da frota com prefixo, lugares e consumo médio. É dele que sai o custo de cada viagem."
             acao={<Botao onClick={() => setEdicao({ modo: 'novo' })}>Cadastrar veículo</Botao>}
           />
         )
       ) : (
-        <ul className="mt-2 grid gap-3 sm:grid-cols-2">
+        <ul className="mt-2 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {veiculos.data.map((veiculo) => (
             <li key={veiculo.id}>
               <CartaoVeiculo
@@ -113,8 +137,8 @@ export function VeiculosPage() {
                 aoEditar={() => setEdicao({ modo: 'editar', veiculo })}
                 aoAlternarAtivo={() => {
                   const pergunta = veiculo.ativo
-                    ? `Desativar ${veiculo.apelido}? Ele some das opções, mas as corridas antigas continuam no histórico.`
-                    : `Reativar ${veiculo.apelido}?`
+                    ? `Desativar ${veiculo.prefixo}? Ele sai da escala, mas as viagens antigas continuam no histórico.`
+                    : `Reativar ${veiculo.prefixo}?`
                   if (window.confirm(pergunta)) alternarAtivo.mutate(veiculo)
                 }}
               />
@@ -126,9 +150,19 @@ export function VeiculosPage() {
   )
 }
 
-function CartaoVeiculo({ veiculo, aoEditar, aoAlternarAtivo }: { veiculo: Veiculo; aoEditar: () => void; aoAlternarAtivo: () => void }) {
-  const Icone = veiculo.tipo === 'MOTO' ? Motorbike : Car
-  const descricao = [veiculo.marca, veiculo.modelo, veiculo.ano].filter(Boolean).join(' ')
+function CartaoVeiculo({
+  veiculo,
+  aoEditar,
+  aoAlternarAtivo,
+}: {
+  veiculo: Veiculo
+  aoEditar: () => void
+  aoAlternarAtivo: () => void
+}) {
+  const Icone = ICONES[veiculo.tipo]
+  const descricao = [NOMES_TIPO_VEICULO[veiculo.tipo], veiculo.marca, veiculo.modelo, veiculo.ano]
+    .filter(Boolean)
+    .join(' ')
   const consumos = Object.entries(veiculo.consumos) as [TipoCombustivel, number][]
 
   return (
@@ -138,11 +172,16 @@ function CartaoVeiculo({ veiculo, aoEditar, aoAlternarAtivo }: { veiculo: Veicul
           <Icone className="size-6" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-lg font-bold">{veiculo.apelido}</p>
-          {descricao && <p className="truncate text-sm text-asfalto-suave">{descricao}</p>}
+          <p className="truncate text-lg font-extrabold tracking-tight">{veiculo.prefixo}</p>
+          <p className="truncate text-sm text-asfalto-suave">{descricao}</p>
           {!veiculo.ativo && <p className="text-sm font-semibold text-prejuizo">Desativado</p>}
         </div>
         {veiculo.placa && <PlacaMercosul placa={veiculo.placa} />}
+      </div>
+
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        <Selo>{veiculo.lugares === 1 ? '1 passageiro' : `${veiculo.lugares} passageiros`}</Selo>
+        <Selo>CNH {veiculo.categoriaCnh}</Selo>
       </div>
 
       <dl className="mt-4 grid gap-1">
@@ -172,17 +211,5 @@ function CartaoVeiculo({ veiculo, aoEditar, aoAlternarAtivo }: { veiculo: Veicul
         </Botao>
       </div>
     </Superficie>
-  )
-}
-
-/** Placa no padrão Mercosul: faixa azul no topo, letras pretas em fundo branco. */
-function PlacaMercosul({ placa }: { placa: string }) {
-  return (
-    <span className="shrink-0 overflow-hidden rounded-[4px] border border-asfalto/70 bg-white text-center" aria-label={`Placa ${placa}`}>
-      <span className="block h-1.5 bg-[#1b3e8f]" aria-hidden="true" />
-      <span className="block px-1.5 pb-0.5 pt-1 text-sm font-extrabold leading-none tracking-wider" aria-hidden="true">
-        {placa}
-      </span>
-    </span>
   )
 }

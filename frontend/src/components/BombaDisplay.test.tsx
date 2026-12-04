@@ -25,13 +25,13 @@ describe('BombaDisplay', () => {
   it('expõe os valores por extenso para leitores de tela', () => {
     render(
       <BombaDisplay
-        legenda="Prévia da corrida"
+        legenda="Prévia da viagem"
         destaque={{ rotulo: 'Total a pagar', valor: 1.22, casas: 2, unidade: 'R$', acessivel: 'R$ 1,22' }}
         leituras={[{ rotulo: 'Litros', valor: 0.195, casas: 3, acessivel: '0,195 litros' }]}
       />,
     )
 
-    expect(screen.getByRole('group', { name: 'Prévia da corrida' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Prévia da viagem' })).toBeInTheDocument()
     expect(screen.getByText('R$ 1,22')).toBeInTheDocument()
     expect(screen.getByText('0,195 litros')).toBeInTheDocument()
   })

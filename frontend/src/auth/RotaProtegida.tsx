@@ -3,10 +3,10 @@ import { useAutenticacao } from './contexto'
 
 /** Só renderiza as rotas filhas para quem está autenticado. */
 export function RotaProtegida() {
-  const { entregador } = useAutenticacao()
+  const { administrador } = useAutenticacao()
   const local = useLocation()
 
-  if (!entregador) {
+  if (!administrador) {
     return <Navigate to="/entrar" replace state={{ voltarPara: local.pathname }} />
   }
   return <Outlet />

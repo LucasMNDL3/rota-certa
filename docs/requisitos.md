@@ -1,112 +1,119 @@
-# Requisitos e regras de negócio
+# Requisitos
 
 ## 1. Visão do produto
 
-Entregadores autônomos (iFood, 99Food, Rappi, Lalamove, Loggi, entregas particulares) normalmente sabem **quanto receberam** no dia, mas não sabem **quanto gastaram** para receber. Combustível, alimentação, pedágio e manutenção somem no meio da rotina, e o "ganho" do aplicativo é confundido com lucro.
+O RotaCerta organiza a **agenda de uma frota**: quais veículos saem, com qual motorista, levando quem, para onde e em que horário. O sistema não deixa marcar duas coisas ao mesmo tempo. Um carro, um motorista ou um passageiro não aparecem em duas viagens que se cruzam, e motorista de férias ou de atestado não entra na escala.
 
-O **RotaCerta** resolve isso com três ideias:
+Cada viagem também mostra quanto custou: a distância vem de uma API de mapas, o combustível sai do consumo do veículo, e entram ainda o desgaste por km e as despesas lançadas (alimentação, pedágio, hospedagem).
 
-1. **Cada dia trabalhado é uma jornada.** Tudo o que acontece no dia fica agrupado nela.
-2. **Cada corrida tem custo de combustível calculado automaticamente.** O entregador informa origem e destino, o sistema descobre a distância por uma API de mapas e usa o consumo do veículo para calcular litros e reais.
-3. **Qualquer outro gasto vira uma despesa da jornada**, com categoria.
+| | |
+|---|---|
+| **Para quem** | Quem organiza veículos e motoristas de uma frota: prefeituras, secretarias, empresas de serviço, guinchos, transportadoras pequenas |
+| **Problema** | A escala vive em planilhas e grupos de mensagem; dois pedidos usam o mesmo carro, o motorista escalado estava de folga, e ninguém sabe quanto cada viagem custou |
+| **Proposta** | Uma agenda única que recusa choques de horário na hora de salvar e calcula o custo de cada viagem |
 
-4. **O desgaste do veículo também entra na conta.** Uma média por km de manutenção, pneus e desvalorização, diferente para moto e carro, é somada a cada corrida.
-
-O resultado é um painel com o **lucro real** por dia e por período.
+> A versão 0.x do RotaCerta era um controle de custos para entregadores autônomos. A evolução está no [README](../README.md#evolução-do-projeto) e no [ADR 0010](adr/0010-de-entregadores-para-gestao-de-frota.md).
 
 ## 2. Personas
 
-| Persona | Contexto | O que precisa |
-|---|---|---|
-| **Entregador de moto** | 15 a 30 corridas por dia, usa o celular entre uma entrega e outra | Registrar a corrida em segundos, ver o custo na hora |
-| **Entregador de carro** | Menos corridas, distâncias maiores, às vezes paga pedágio e estacionamento | Saber se a corrida longa compensa e controlar despesas extras |
+- **Administrador (Lucas, 34 anos):** organiza a frota da secretaria. Recebe os pedidos de viagem, escolhe veículo e motorista, avisa os passageiros e presta contas dos gastos. Usa o computador no escritório e o celular para consultar a agenda na rua.
+- **Motorista (não usa o sistema):** recebe a escala do administrador. Seus dados (CNH, afastamentos) são mantidos pelo administrador.
 
 ## 3. Requisitos funcionais
 
 | Código | Requisito |
 |---|---|
-| RF01 | O entregador cria uma conta com nome, e-mail e senha. |
-| RF02 | O entregador faz login com e-mail e senha e recebe um token de acesso. |
-| RF03 | O entregador cadastra, edita, lista e desativa os próprios veículos (moto ou carro). |
-| RF04 | Cada veículo informa o consumo médio (km/l) para cada combustível que aceita (ex.: flex com gasolina e etanol). |
-| RF05 | O entregador abre uma **jornada** para uma data, informando o combustível e o preço do litro daquele dia, e opcionalmente o veículo padrão. |
-| RF06 | O entregador lista as jornadas por intervalo de datas. |
-| RF07 | O entregador registra uma **corrida** na jornada informando origem e destino por endereço. O sistema calcula a distância pela API de mapas. |
-| RF08 | Quando a API de mapas não estiver disponível ou o endereço não for encontrado, o entregador pode informar a distância manualmente. |
-| RF09 | Antes de salvar, o entregador pode **simular** a corrida e ver km, litros e custo estimado. |
-| RF10 | O entregador informa opcionalmente o valor recebido, a plataforma (iFood, 99 etc.) e uma observação na corrida, e pode editar esses campos depois. |
-| RF11 | O entregador registra **despesas** na jornada (alimentação, pedágio, manutenção, estacionamento, lavagem, celular/internet, outros) com descrição e valor. |
-| RF12 | O sistema apresenta o **resumo da jornada**: km rodados, litros, custo de combustível, despesas por categoria, ganhos e lucro líquido. |
-| RF13 | O sistema apresenta o **resumo de um período** (ex.: semana, mês) com os mesmos totais e a evolução dia a dia. |
-| RF14 | O campo de endereço sugere endereços enquanto o entregador digita (autocomplete). |
-| RF15 | O entregador pode excluir corridas, despesas e jornadas. Excluir uma jornada exclui suas corridas e despesas. |
-| RF16 | O sistema aplica automaticamente em cada corrida uma **média de desgaste por km** conforme o tipo do veículo (moto ou carro). O recibo da corrida mostra essa média e a soma com o combustível. |
-| RF17 | Ao registrar a corrida, o entregador escolhe **qual combustível está usando** entre os que o veículo tem consumo cadastrado (ex.: gasolina ou etanol num flex). O cálculo usa o consumo do veículo nesse combustível. |
+| RF01 | O sistema tem **um único login**, o do administrador, definido nas variáveis de ambiente. Não há cadastro público. |
+| RF02 | O administrador cadastra **veículos**: prefixo, tipo (carro, caminhonete, van, caminhão ou guincho), marca, modelo, ano, placa, lugares para passageiros, CNH exigida e consumo por combustível. Pode desativar e reativar. |
+| RF03 | O administrador cadastra **motoristas**: nome, telefone, categoria e validade da CNH. Pode desativar e reativar. |
+| RF04 | O administrador registra **afastamentos** do motorista: férias, atestado, folga, licença ou outro motivo, com primeiro e último dia. |
+| RF05 | O administrador cadastra **passageiros**: nome, documento e telefone. Pode cadastrar um passageiro na hora, dentro da viagem. |
+| RF06 | O administrador **agenda viagens**: veículo, motorista, passageiros, local de saída, destinos em ordem, se volta ao local de saída, data e hora de saída e de retorno, combustível, preço do litro e observação. |
+| RF07 | Antes de salvar, a tela mostra quem está **ocupado no horário** (veículo ou motorista em outra viagem, motorista afastado, passageiro em outra viagem), com o motivo. Ao salvar, choques são recusados com a lista completa. |
+| RF08 | A **distância** da viagem é calculada por uma API de mapas, passando pelos destinos na ordem e, se for o caso, voltando ao local de saída. Caminhões e guinchos usam o perfil de veículo pesado. |
+| RF09 | Os campos de local **sugerem endereços** enquanto o administrador digita (autocomplete). |
+| RF10 | Se o mapa não encontrar o local ou estiver fora do ar, o administrador pode **informar os km** à mão. |
+| RF11 | O sistema mostra o **custo estimado** antes de salvar: litros, combustível, desgaste, total, custo por km e por passageiro. |
+| RF12 | O administrador lança **despesas** da viagem por categoria (alimentação, hospedagem, pedágio, estacionamento, manutenção, lavagem, outros). |
+| RF13 | A **agenda** mostra a frota na semana ou num dia, com uma linha por veículo ou por motorista, as viagens e os afastamentos. No celular, aparece em lista dia a dia. |
+| RF14 | Cada viagem tem uma **página própria** com percurso, veículo, motorista, passageiros, custos e despesas. |
+| RF15 | O administrador pode **editar, cancelar ou excluir** uma viagem. Cancelada, ela fica no histórico e libera o horário. |
+| RF16 | O sistema apresenta o **relatório de um período**: viagens, km, passageiros, combustível, desgaste, despesas, custo total, custo por km e os mesmos totais por veículo, por motorista e por dia. |
 
 ## 4. Regras de negócio
 
 | Código | Regra |
 |---|---|
-| RN01 | O e-mail é único no sistema (sem diferenciar maiúsculas e minúsculas). |
-| RN02 | Cada entregador só enxerga e altera os próprios dados. Recursos de outro entregador são tratados como inexistentes (HTTP 404). |
-| RN03 | Existe no máximo **uma jornada por data** para cada entregador. |
-| RN04 | Um veículo precisa ter consumo informado para pelo menos um combustível. O consumo deve estar entre 1 e 100 km/l. |
-| RN05 | Uma corrida usa o veículo informado nela ou, se não informado, o veículo padrão da jornada. Sem nenhum dos dois, a corrida é rejeitada. |
-| RN06 | A corrida usa o combustível e o preço do litro da jornada, a menos que sejam informados na própria corrida. O veículo precisa ter consumo cadastrado para esse combustível, e o cálculo usa esse consumo. |
-| RN07 | **Fórmula do combustível:** `litros = distância (km) ÷ consumo (km/l)` e `custo = distância × preço do litro ÷ consumo`. Litros são arredondados para 3 casas e reais para 2 casas (arredondamento *half-up*). O custo é calculado a partir do valor exato, não dos litros já arredondados. |
-| RN08 | A corrida **guarda uma cópia** (snapshot) do consumo, do combustível e do preço usados no cálculo. Alterar o veículo ou a jornada depois **não muda** o custo de corridas já registradas. ([ADR 0005](adr/0005-snapshot-de-custos-na-corrida.md)) |
-| RN09 | Veículos não são apagados, apenas desativados, porque corridas antigas fazem referência a eles. Veículos desativados não podem receber novas corridas. |
-| RN10 | O custo de combustível é sempre **estimado pela distância**. Por isso não existe a categoria "abastecimento" em despesas, para não contar o mesmo gasto duas vezes. |
-| RN11 | **Lucro líquido** = soma dos valores recebidos − custo de combustível − desgaste do veículo − despesas. Corridas sem valor recebido contam como R$ 0,00 de ganho. |
-| RN12 | **Custo por km** = (custo de combustível + desgaste + despesas) ÷ km rodados. Se não houver km rodados, o indicador não é exibido. |
-| RN13 | O período de um relatório pode ter no máximo 366 dias. |
-| RN14 | Valores monetários são positivos, com no máximo 2 casas decimais. Distância informada manualmente deve ser maior que zero e no máximo 2.000 km. |
-| RN15 | Uma despesa da categoria **Outros** precisa de descrição, para o entregador saber depois do que se tratava. |
-| RN16 | **Média de desgaste por km:** R$ 0,20 para moto e R$ 0,30 para carro. Cobre manutenção (óleo, revisões, freios, relação), pneus e desvalorização; não cobre seguro nem IPVA. Os valores são configuráveis (`DESGASTE_MOTO_POR_KM`, `DESGASTE_CARRO_POR_KM`). Fontes em [ADR 0009](adr/0009-desgaste-por-media-por-tipo-de-veiculo.md). |
-| RN17 | **Desgaste da corrida** = distância × média de desgaste por km do tipo do veículo, arredondado para 2 casas. A média usada fica guardada na corrida (snapshot, RN08). **Custo da corrida** = combustível + desgaste, e o saldo da corrida é o valor recebido menos esse custo. |
-| RN18 | O preço do litro da jornada vale só para o combustível da jornada. Se a corrida usar outro combustível, o preço do litro dele precisa ser informado na corrida; sem ele, a corrida é recusada. |
+| RN01 | Existe **um administrador**. Na inicialização, o sistema cria ou atualiza o administrador com `ADMIN_NOME`, `ADMIN_EMAIL` e `ADMIN_SENHA` e remove qualquer outro. A senha do `.env` é sempre a que vale (de 8 a 72 caracteres). Tokens sem a marca de administrador são recusados. |
+| RN02 | O **prefixo** do veículo é único, guardado em maiúsculas e sem espaços repetidos: "v-01" e "V-01" são o mesmo. Aceita letras, números, hífen, barra e espaço, até 20 caracteres. |
+| RN03 | **Lugares** são os assentos para passageiros, sem contar o motorista (de 0 a 60). Uma viagem não leva mais passageiros do que o veículo comporta. |
+| RN04 | Todo veículo tem consumo para pelo menos um combustível, entre 1 e 100 km/l. |
+| RN05 | Veículo, motorista ou passageiro **desativado** não entra em viagem. Nada é apagado: viagens antigas continuam apontando para eles. |
+| RN06 | A viagem usa o **consumo do veículo no combustível escolhido**. O veículo precisa ter consumo cadastrado para esse combustível. |
+| RN07 | **Combustível** = distância × preço do litro ÷ consumo, em 2 casas (half-up). **Litros** = distância ÷ consumo, em 3 casas. O valor é calculado a partir da conta exata, não dos litros arredondados. |
+| RN08 | O consumo, o preço do litro e a média de desgaste usados ficam **guardados na viagem** (snapshot). Editar o veículo depois não muda viagens antigas; editar a viagem recalcula o custo com os valores do momento. |
+| RN09 | Na edição, a rota só é recalculada no mapa se os locais, a volta ou o veículo mudarem. |
+| RN10 | A distância informada à mão é maior que zero e no máximo 20.000 km. |
+| RN11 | A **CNH exigida** pelo veículo é B, C, D ou E; com mais de 8 lugares para passageiros, no mínimo D (CTB, art. 143). A CNH do motorista precisa **cobrir** a exigida: as categorias formam uma escada (B < C < D < E) e cada uma permite as de baixo. AB, AC, AD e AE valem como B, C, D e E. A categoria A sozinha não dirige veículo da frota. |
+| RN12 | A CNH do motorista precisa **valer até o último dia** da viagem. |
+| RN13 | Motorista **afastado** em qualquer dia da viagem não pode ser escalado. |
+| RN14 | Um motorista não tem dois afastamentos no mesmo dia, e não pode ser afastado num período em que já está escalado: primeiro troca-se o motorista das viagens. |
+| RN15 | Afastamento do tipo "Outro" e despesa da categoria "Outros" precisam de descrição. Um afastamento tem no máximo 366 dias. |
+| RN16 | O **documento** do passageiro é opcional e único quando informado. É guardado só com letras e números em maiúsculas: "123.456.789-09" e "12345678909" são o mesmo. |
+| RN17 | Uma viagem tem pelo menos 1 e no máximo **10 destinos**, e no máximo 60 passageiros. |
+| RN18 | O **retorno** precisa ser depois da saída, e a viagem dura no máximo 31 dias. |
+| RN19 | Os horários são gravados em UTC e exibidos no fuso de Brasília (configurável em `FUSO_HORARIO`). Um "dia" (afastamentos, filtros, relatórios) vai da 00:00 às 24:00 nesse fuso. |
+| RN20 | Um **veículo** não pode estar em duas viagens que se cruzam. |
+| RN21 | Um **motorista** não pode estar em duas viagens que se cruzam, mesmo em veículos diferentes. Se precisar de dois motoristas, são duas viagens em dois veículos. |
+| RN22 | Um **passageiro** não pode estar em duas viagens que se cruzam. |
+| RN23 | O período da viagem inclui a saída e exclui o retorno. Quem volta às 12:00 não choca com quem sai às 12:00. |
+| RN24 | Viagem **cancelada** não ocupa a agenda e não pode mais ser editada. Pode receber despesas, porque um gasto feito antes do cancelamento continua sendo gasto. |
+| RN25 | **Desgaste** = distância × média de desgaste por km do tipo do veículo, em 2 casas. As médias são configuráveis ([ADR 0013](adr/0013-desgaste-por-tipo-de-veiculo-da-frota.md)). |
+| RN26 | **Custo da viagem** = combustível + desgaste + despesas. Custo por km = custo ÷ distância. Custo por passageiro = custo ÷ passageiros, quando há passageiros. |
+| RN27 | Não existe despesa de "abastecimento": o combustível já é estimado pela distância, e lançar os dois duplicaria o gasto. |
+| RN28 | O relatório considera as viagens não canceladas que **saíram** no período (de até 366 dias). Uma viagem entra no dia da saída, mesmo que volte depois. |
 
-### Exemplo de cálculo (RN07)
+### Exemplo de cálculo (RN07, RN25, RN26)
 
-Moto que faz **38 km/l** na gasolina, gasolina a **R$ 6,29**, corrida de **7,4 km**:
+Van que faz **9 km/l** no diesel, diesel a **R$ 6,10**, viagem Goiânia, Anápolis e volta com **112 km**, 3 passageiros e R$ 45,00 de almoço:
 
 ```
-litros = 7,4 ÷ 38           = 0,194736... → 0,195 L
-custo  = 7,4 × 6,29 ÷ 38    = 1,22489...  → R$ 1,22
+litros       = 112 ÷ 9               = 12,444 L
+combustível  = 112 × 6,10 ÷ 9        = R$ 75,91
+desgaste     = 112 × R$ 0,65 (van)   = R$ 72,80
+despesas                             = R$ 45,00
+custo        = 75,91 + 72,80 + 45,00 = R$ 193,71
+por km       = 193,71 ÷ 112          = R$ 1,73
+por pessoa   = 193,71 ÷ 3            = R$ 64,57
 ```
 
-### Exemplo de desgaste (RN16 e RN17)
+### Exemplo de choque de horário (RN20 a RN23)
 
-A mesma moto, com a média de desgaste de moto (R$ 0,20/km):
+O V-01 está numa viagem de **10/12, 07:00 às 12:00**.
 
-```
-desgaste da corrida = 7,4 × 0,20  = R$ 1,48
-custo da corrida    = 1,22 + 1,48 = R$ 2,70
-```
-
-Se a corrida pagou R$ 12,00, sobram R$ 9,30, e não os R$ 10,78 que apareceriam olhando só para o combustível.
+| Nova viagem com o V-01 | Resultado |
+|---|---|
+| 10/12, 11:00 às 15:00 | Recusada: "O veículo V-01 já está em uso 10/12 das 07:00 às 12:00 (viagem para Anápolis)." |
+| 10/12, 12:00 às 15:00 | Aceita: volta e saída no mesmo minuto não se cruzam |
+| 10/12, 08:00 às 09:00, depois de cancelar a primeira | Aceita: cancelada não ocupa a agenda |
 
 ## 5. Requisitos não funcionais
 
 | Código | Requisito |
 |---|---|
-| RNF01 | Senhas armazenadas apenas como hash BCrypt. |
-| RNF02 | Autenticação *stateless* com JWT assinado (HS256), expiração configurável. |
-| RNF03 | A chave da API de mapas fica só no backend. O frontend nunca fala direto com o provedor de mapas. |
-| RNF04 | O provedor de mapas pode ser trocado sem alterar regras de negócio (porta + adaptador). |
-| RNF05 | A interface é *mobile-first*: tudo precisa funcionar bem em uma tela de celular. |
-| RNF06 | Erros da API seguem o formato **Problem Details** (RFC 9457). |
-| RNF07 | O esquema do banco é versionado com Flyway. O Hibernate só valida o esquema, nunca o altera. |
-| RNF08 | A API é documentada com OpenAPI e Swagger UI. |
-| RNF09 | Toda alteração no repositório passa por integração contínua (build, testes e lint). |
-| RNF10 | O projeto inteiro sobe com um único `docker compose up`. |
+| RNF01 | **Segurança:** senha com hash BCrypt, API stateless com JWT, chave da API de mapas só no backend. |
+| RNF02 | **Integridade da agenda:** as regras de choque de veículo e motorista são garantidas também pelo banco (restrições de exclusão), para valer mesmo com duas gravações simultâneas ([ADR 0011](adr/0011-choque-de-horario-na-aplicacao-e-no-banco.md)). |
+| RNF03 | **Precisão:** dinheiro e medidas com `BigDecimal` e arredondamento half-up. |
+| RNF04 | **Economia da cota de mapas:** rotas calculadas ficam em cache por 6 horas; o autocomplete espera o usuário parar de digitar. |
+| RNF05 | **Usabilidade:** interface em português do Brasil, mobile-first, com foco visível, rótulos em todos os campos e contraste adequado. A agenda funciona no celular como lista. |
+| RNF06 | **Testabilidade:** domínio em Java puro, testes de arquitetura (ArchUnit) e testes de integração com PostgreSQL real (Testcontainers). |
+| RNF07 | **Portabilidade:** sobe inteiro com `docker compose up`; sem chave de mapas, usa um provedor simulado. |
 
-## 6. Fora do escopo da primeira versão
+## 6. Fora do escopo desta versão
 
-- Corridas com várias paradas (rota com mais de dois pontos).
-- Importação automática de ganhos das plataformas.
-- Registro de abastecimentos reais e comparação com o consumo estimado.
-- Veículos elétricos (custo por kWh).
-- Aplicativo nativo. A interface web responsiva cobre o uso no celular.
-
-Esses itens estão no [roadmap do README](../README.md#roadmap).
+- Login de motoristas e aplicativo do motorista.
+- Vários administradores, perfis e permissões.
+- Odômetro e km reais ao fim da viagem.
+- Registro de abastecimentos reais.
+- Notificações (WhatsApp, e-mail) para motoristas e passageiros.
+- Manutenção preventiva por veículo.

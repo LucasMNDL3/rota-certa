@@ -1,5 +1,6 @@
 package br.com.rotacerta.veiculo.adaptador.persistencia;
 
+import br.com.rotacerta.veiculo.dominio.CategoriaCnh;
 import br.com.rotacerta.veiculo.dominio.DadosVeiculo;
 import br.com.rotacerta.veiculo.dominio.TipoCombustivel;
 import br.com.rotacerta.veiculo.dominio.TipoVeiculo;
@@ -30,11 +31,8 @@ class VeiculoEntity {
     @Id
     private UUID id;
 
-    @Column(name = "entregador_id", nullable = false)
-    private UUID entregadorId;
-
-    @Column(nullable = false, length = 60)
-    private String apelido;
+    @Column(nullable = false, length = 20, unique = true)
+    private String prefixo;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -50,6 +48,13 @@ class VeiculoEntity {
 
     @Column(length = 7)
     private String placa;
+
+    @Column(nullable = false)
+    private int lugares;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cnh_categoria", nullable = false, length = 2)
+    private CategoriaCnh categoriaCnh;
 
     @Column(nullable = false)
     private boolean ativo;
@@ -71,13 +76,14 @@ class VeiculoEntity {
     static VeiculoEntity de(Veiculo veiculo) {
         VeiculoEntity entity = new VeiculoEntity();
         entity.id = veiculo.id();
-        entity.entregadorId = veiculo.entregadorId();
-        entity.apelido = veiculo.apelido();
+        entity.prefixo = veiculo.prefixo();
         entity.tipo = veiculo.tipo();
         entity.marca = veiculo.marca();
         entity.modelo = veiculo.modelo();
         entity.ano = veiculo.ano();
         entity.placa = veiculo.placa();
+        entity.lugares = veiculo.lugares();
+        entity.categoriaCnh = veiculo.categoriaCnh();
         entity.ativo = veiculo.ativo();
         entity.criadoEm = veiculo.criadoEm();
         entity.consumos = new HashMap<>(veiculo.consumos());
@@ -85,8 +91,8 @@ class VeiculoEntity {
     }
 
     Veiculo paraDominio() {
-        DadosVeiculo dados = new DadosVeiculo(apelido, tipo, marca, modelo, ano, placa,
+        DadosVeiculo dados = new DadosVeiculo(prefixo, tipo, marca, modelo, ano, placa, lugares, categoriaCnh,
                 consumos.isEmpty() ? Map.of() : new EnumMap<>(consumos));
-        return Veiculo.reconstituir(id, entregadorId, dados, ativo, criadoEm);
+        return Veiculo.reconstituir(id, dados, ativo, criadoEm);
     }
 }

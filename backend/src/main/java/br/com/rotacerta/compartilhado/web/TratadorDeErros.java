@@ -1,11 +1,13 @@
 package br.com.rotacerta.compartilhado.web;
 
 import br.com.rotacerta.compartilhado.dominio.RegraDeNegocioException;
+import br.com.rotacerta.compartilhado.excecao.ConflitoDeAgendaException;
 import br.com.rotacerta.compartilhado.excecao.ConflitoException;
 import br.com.rotacerta.compartilhado.excecao.CredenciaisInvalidasException;
 import br.com.rotacerta.compartilhado.excecao.RecursoNaoEncontradoException;
 import br.com.rotacerta.compartilhado.excecao.ServicoExternoIndisponivelException;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,6 +32,17 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 public class TratadorDeErros extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(TratadorDeErros.class);
+
+    /**
+     * Restrições do banco e a mensagem para cada uma. A aplicação confere essas regras antes de salvar;
+     * o banco é a última barreira quando duas pessoas salvam ao mesmo tempo (ADR 0011).
+     */
+    private static final Map<String, String> RESTRICOES = Map.of(
+            "ex_viagem_veiculo_sem_choque", "O veículo já está em uso nesse horário.",
+            "ex_viagem_motorista_sem_choque", "O motorista já tem uma viagem nesse horário.",
+            "ex_afastamento_sem_sobreposicao", "O motorista já tem um afastamento nesse período.",
+            "uk_veiculo_prefixo", "Já existe um veículo com esse prefixo.",
+            "uk_passageiro_documento", "Já existe um passageiro com esse documento.");
 
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
@@ -66,11 +79,24 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
         return problema(HttpStatus.CONFLICT, "Conflito", ex.getMessage());
     }
 
+    @ExceptionHandler(ConflitoDeAgendaException.class)
+    ProblemDetail choqueDeHorario(ConflitoDeAgendaException ex) {
+        ProblemDetail problema = problema(HttpStatus.CONFLICT, "Choque de horário", ex.getMessage());
+        problema.setProperty("choques", ex.choques());
+        return problema;
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     ProblemDetail integridade(DataIntegrityViolationException ex) {
-        log.warn("Violação de integridade no banco: {}", ex.getMostSpecificCause().getMessage());
-        return problema(HttpStatus.CONFLICT, "Conflito",
-                "A operação conflita com um registro existente.");
+        String causa = String.valueOf(ex.getMostSpecificCause().getMessage());
+        log.warn("Violação de integridade no banco: {}", causa);
+        String minusculo = causa.toLowerCase(Locale.ROOT);
+        String mensagem = RESTRICOES.entrySet().stream()
+                .filter(restricao -> minusculo.contains(restricao.getKey()))
+                .map(Map.Entry::getValue)
+                .findFirst()
+                .orElse("A operação conflita com um registro existente.");
+        return problema(HttpStatus.CONFLICT, "Conflito", mensagem);
     }
 
     @ExceptionHandler(RegraDeNegocioException.class)

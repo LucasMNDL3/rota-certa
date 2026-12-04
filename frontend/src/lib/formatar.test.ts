@@ -8,7 +8,9 @@ import {
   formatarMoeda,
   formatarPrecoLitro,
   formatarCustoPorKm,
+  formatarPeriodo,
   lerDecimal,
+  nomeCurto,
   paraCampo,
 } from './formatar'
 
@@ -60,3 +62,16 @@ describe('lerDecimal', () => {
     expect(paraCampo(null)).toBe('')
   })
 })
+
+describe('horários e locais da viagem', () => {
+  it('mostra o período no fuso de Brasília, num dia ou atravessando dias', () => {
+    expect(formatarPeriodo('2026-12-10T10:00:00Z', '2026-12-10T21:00:00Z')).toBe('10/12, 07:00 às 18:00')
+    expect(formatarPeriodo('2026-12-10T10:00:00Z', '2026-12-12T21:00:00Z')).toBe('10/12 07:00 a 12/12 18:00')
+  })
+
+  it('encurta o endereço para o nome do lugar', () => {
+    expect(nomeCurto('Anápolis, GO, Brasil')).toBe('Anápolis')
+    expect(nomeCurto('Anápolis - Centro (simulado)')).toBe('Anápolis - Centro')
+  })
+})
+

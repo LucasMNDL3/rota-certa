@@ -2,28 +2,33 @@ import { Navigate, createBrowserRouter } from 'react-router'
 import { RotaProtegida } from './auth/RotaProtegida'
 import { Layout } from './components/Layout'
 import { Carregando } from './components/ui'
-import { CriarContaPage } from './features/auth/CriarContaPage'
+import { AgendaPage } from './features/agenda/AgendaPage'
 import { EntrarPage } from './features/auth/EntrarPage'
-import { NovaCorridaPage } from './features/corridas/NovaCorridaPage'
-import { HojePage } from './features/hoje/HojePage'
-import { JornadaPage } from './features/jornadas/JornadaPage'
-import { JornadasPage } from './features/jornadas/JornadasPage'
+import { MotoristaPage } from './features/motoristas/MotoristaPage'
+import { MotoristasPage } from './features/motoristas/MotoristasPage'
+import { PassageirosPage } from './features/passageiros/PassageirosPage'
 import { VeiculosPage } from './features/veiculos/VeiculosPage'
+import { FormViagemPage } from './features/viagens/FormViagemPage'
+import { ViagemPage } from './features/viagens/ViagemPage'
+import { ViagensPage } from './features/viagens/ViagensPage'
 
 export const roteador = createBrowserRouter([
   { path: '/entrar', element: <EntrarPage /> },
-  { path: '/criar-conta', element: <CriarContaPage /> },
   {
     element: <RotaProtegida />,
     children: [
       {
         element: <Layout />,
         children: [
-          { index: true, element: <HojePage /> },
-          { path: 'jornadas', element: <JornadasPage /> },
-          { path: 'jornadas/:jornadaId', element: <JornadaPage /> },
-          { path: 'jornadas/:jornadaId/corridas/nova', element: <NovaCorridaPage /> },
+          { index: true, element: <AgendaPage /> },
+          { path: 'viagens', element: <ViagensPage /> },
+          { path: 'viagens/nova', element: <FormViagemPage /> },
+          { path: 'viagens/:viagemId', element: <ViagemPage /> },
+          { path: 'viagens/:viagemId/editar', element: <FormViagemPage /> },
           { path: 'veiculos', element: <VeiculosPage /> },
+          { path: 'motoristas', element: <MotoristasPage /> },
+          { path: 'motoristas/:motoristaId', element: <MotoristaPage /> },
+          { path: 'passageiros', element: <PassageirosPage /> },
           {
             // Carregada sob demanda: a biblioteca de gráficos é a maior dependência do app
             path: 'relatorios',

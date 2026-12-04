@@ -1,8 +1,8 @@
 import { createContext, useContext } from 'react'
-import type { Entregador, Sessao } from '../types/api'
+import type { Administrador, Sessao } from '../types/api'
 
 export interface ValorAutenticacao {
-  entregador: Entregador | null
+  administrador: Administrador | null
   entrar: (sessao: Sessao) => void
   sair: () => void
 }

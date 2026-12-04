@@ -13,7 +13,7 @@
 
     <groupId>br.com.rotacerta</groupId>
     <artifactId>rotacerta-backend</artifactId>
-    <version>0.1.0</version>
+    <version>1.0.0</version>
     <name>RotaCerta - Backend</name>
     <description>API REST para controle de corridas, combustível e despesas de entregadores</description>
 

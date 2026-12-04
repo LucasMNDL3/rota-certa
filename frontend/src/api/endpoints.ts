@@ -1,29 +1,47 @@
 import type {
-  Corrida,
-  CorridaEntrada,
-  DetalhesCorridaEntrada,
+  Administrador,
+  Afastamento,
+  AfastamentoEntrada,
   Despesa,
   DespesaEntrada,
-  Entregador,
-  Jornada,
-  JornadaEntrada,
+  Motorista,
+  MotoristaEntrada,
+  Ocupacao,
+  Passageiro,
+  PassageiroEntrada,
   ProvedorMapa,
-  ResumoJornada,
   ResumoPeriodo,
   Sessao,
   SugestaoEndereco,
   Veiculo,
   VeiculoEntrada,
+  Viagem,
+  ViagemEntrada,
 } from '../types/api'
 import { requisitar } from './cliente'
+
+export interface FiltroViagens {
+  de: string
+  ate: string
+  veiculoId?: string
+  motoristaId?: string
+  passageiroId?: string
+  incluirCanceladas?: boolean
+}
+
+const consulta = (parametros: Record<string, string | boolean | undefined | null>) => {
+  const busca = new URLSearchParams()
+  for (const [chave, valor] of Object.entries(parametros)) {
+    if (valor !== undefined && valor !== null && valor !== '') busca.set(chave, String(valor))
+  }
+  return busca.toString()
+}
 
 /** Uma função por endpoint da API. Documentação completa em /swagger-ui.html no backend. */
 export const api = {
   auth: {
-    registrar: (dados: { nome: string; email: string; senha: string }) =>
-      requisitar<Sessao>('/auth/registro', 'POST', dados),
     entrar: (dados: { email: string; senha: string }) => requisitar<Sessao>('/auth/login', 'POST', dados),
-    conta: () => requisitar<Entregador>('/conta'),
+    conta: () => requisitar<Administrador>('/conta'),
   },
 
   veiculos: {
@@ -34,35 +52,55 @@ export const api = {
     reativar: (id: string) => requisitar<Veiculo>(`/veiculos/${id}/reativacao`, 'POST'),
   },
 
-  jornadas: {
-    listar: (de: string, ate: string) => requisitar<Jornada[]>(`/jornadas?de=${de}&ate=${ate}`),
-    buscar: (id: string) => requisitar<Jornada>(`/jornadas/${id}`),
-    abrir: (dados: JornadaEntrada) => requisitar<Jornada>('/jornadas', 'POST', dados),
-    atualizar: (id: string, dados: JornadaEntrada) => requisitar<Jornada>(`/jornadas/${id}`, 'PUT', dados),
-    excluir: (id: string) => requisitar<void>(`/jornadas/${id}`, 'DELETE'),
+  motoristas: {
+    listar: (incluirInativos = false) => requisitar<Motorista[]>(`/motoristas?incluirInativos=${incluirInativos}`),
+    buscar: (id: string) => requisitar<Motorista>(`/motoristas/${id}`),
+    cadastrar: (dados: MotoristaEntrada) => requisitar<Motorista>('/motoristas', 'POST', dados),
+    atualizar: (id: string, dados: MotoristaEntrada) => requisitar<Motorista>(`/motoristas/${id}`, 'PUT', dados),
+    desativar: (id: string) => requisitar<void>(`/motoristas/${id}`, 'DELETE'),
+    reativar: (id: string) => requisitar<Motorista>(`/motoristas/${id}/reativacao`, 'POST'),
   },
 
-  corridas: {
-    listar: (jornadaId: string) => requisitar<Corrida[]>(`/jornadas/${jornadaId}/corridas`),
-    registrar: (jornadaId: string, dados: CorridaEntrada) =>
-      requisitar<Corrida>(`/jornadas/${jornadaId}/corridas`, 'POST', dados),
-    simular: (jornadaId: string, dados: CorridaEntrada) =>
-      requisitar<Corrida>(`/jornadas/${jornadaId}/corridas/simulacao`, 'POST', dados),
-    atualizarDetalhes: (jornadaId: string, id: string, dados: DetalhesCorridaEntrada) =>
-      requisitar<Corrida>(`/jornadas/${jornadaId}/corridas/${id}`, 'PATCH', dados),
-    excluir: (jornadaId: string, id: string) => requisitar<void>(`/jornadas/${jornadaId}/corridas/${id}`, 'DELETE'),
+  afastamentos: {
+    doMotorista: (motoristaId: string) => requisitar<Afastamento[]>(`/motoristas/${motoristaId}/afastamentos`),
+    noPeriodo: (de: string, ate: string) => requisitar<Afastamento[]>(`/afastamentos?${consulta({ de, ate })}`),
+    registrar: (motoristaId: string, dados: AfastamentoEntrada) =>
+      requisitar<Afastamento>(`/motoristas/${motoristaId}/afastamentos`, 'POST', dados),
+    atualizar: (motoristaId: string, id: string, dados: AfastamentoEntrada) =>
+      requisitar<Afastamento>(`/motoristas/${motoristaId}/afastamentos/${id}`, 'PUT', dados),
+    excluir: (motoristaId: string, id: string) =>
+      requisitar<void>(`/motoristas/${motoristaId}/afastamentos/${id}`, 'DELETE'),
+  },
+
+  passageiros: {
+    listar: (incluirInativos = false) => requisitar<Passageiro[]>(`/passageiros?incluirInativos=${incluirInativos}`),
+    cadastrar: (dados: PassageiroEntrada) => requisitar<Passageiro>('/passageiros', 'POST', dados),
+    atualizar: (id: string, dados: PassageiroEntrada) => requisitar<Passageiro>(`/passageiros/${id}`, 'PUT', dados),
+    desativar: (id: string) => requisitar<void>(`/passageiros/${id}`, 'DELETE'),
+    reativar: (id: string) => requisitar<Passageiro>(`/passageiros/${id}/reativacao`, 'POST'),
+  },
+
+  viagens: {
+    listar: (filtro: FiltroViagens) => requisitar<Viagem[]>(`/viagens?${consulta({ ...filtro })}`),
+    buscar: (id: string) => requisitar<Viagem>(`/viagens/${id}`),
+    simular: (dados: ViagemEntrada) => requisitar<Viagem>('/viagens/simulacao', 'POST', dados),
+    agendar: (dados: ViagemEntrada) => requisitar<Viagem>('/viagens', 'POST', dados),
+    alterar: (id: string, dados: ViagemEntrada) => requisitar<Viagem>(`/viagens/${id}`, 'PUT', dados),
+    cancelar: (id: string, motivo: string | null) =>
+      requisitar<Viagem>(`/viagens/${id}/cancelamento`, 'POST', { motivo }),
+    excluir: (id: string) => requisitar<void>(`/viagens/${id}`, 'DELETE'),
+    disponibilidade: (saida: string, retorno: string, ignorar?: string) =>
+      requisitar<Ocupacao[]>(`/viagens/disponibilidade?${consulta({ saida, retorno, ignorar })}`),
   },
 
   despesas: {
-    listar: (jornadaId: string) => requisitar<Despesa[]>(`/jornadas/${jornadaId}/despesas`),
-    registrar: (jornadaId: string, dados: DespesaEntrada) =>
-      requisitar<Despesa>(`/jornadas/${jornadaId}/despesas`, 'POST', dados),
-    excluir: (jornadaId: string, id: string) => requisitar<void>(`/jornadas/${jornadaId}/despesas/${id}`, 'DELETE'),
+    registrar: (viagemId: string, dados: DespesaEntrada) =>
+      requisitar<Despesa>(`/viagens/${viagemId}/despesas`, 'POST', dados),
+    excluir: (viagemId: string, id: string) => requisitar<void>(`/viagens/${viagemId}/despesas/${id}`, 'DELETE'),
   },
 
   relatorios: {
-    jornada: (jornadaId: string) => requisitar<ResumoJornada>(`/relatorios/jornadas/${jornadaId}`),
-    periodo: (de: string, ate: string) => requisitar<ResumoPeriodo>(`/relatorios/periodo?de=${de}&ate=${ate}`),
+    periodo: (de: string, ate: string) => requisitar<ResumoPeriodo>(`/relatorios/periodo?${consulta({ de, ate })}`),
   },
 
   mapa: {
@@ -76,12 +114,19 @@ export const api = {
 export const chaves = {
   veiculos: (incluirInativos = false) => ['veiculos', { incluirInativos }] as const,
   todosVeiculos: ['veiculos'] as const,
-  jornadas: (de: string, ate: string) => ['jornadas', de, ate] as const,
-  jornada: (id: string) => ['jornada', id] as const,
-  todasJornadas: ['jornadas'] as const,
-  corridas: (jornadaId: string) => ['corridas', jornadaId] as const,
-  despesas: (jornadaId: string) => ['despesas', jornadaId] as const,
-  resumoJornada: (jornadaId: string) => ['resumo-jornada', jornadaId] as const,
+  motoristas: (incluirInativos = false) => ['motoristas', { incluirInativos }] as const,
+  motorista: (id: string) => ['motorista', id] as const,
+  todosMotoristas: ['motoristas'] as const,
+  afastamentosDoMotorista: (id: string) => ['afastamentos', 'motorista', id] as const,
+  afastamentosNoPeriodo: (de: string, ate: string) => ['afastamentos', 'periodo', de, ate] as const,
+  todosAfastamentos: ['afastamentos'] as const,
+  passageiros: (incluirInativos = false) => ['passageiros', { incluirInativos }] as const,
+  todosPassageiros: ['passageiros'] as const,
+  viagens: (filtro: FiltroViagens) => ['viagens', filtro] as const,
+  viagem: (id: string) => ['viagem', id] as const,
+  todasViagens: ['viagens'] as const,
+  disponibilidade: (saida: string, retorno: string, ignorar?: string) =>
+    ['disponibilidade', saida, retorno, ignorar ?? null] as const,
   periodo: (de: string, ate: string) => ['periodo', de, ate] as const,
   todosPeriodos: ['periodo'] as const,
   sugestoes: (texto: string) => ['sugestoes', texto] as const,

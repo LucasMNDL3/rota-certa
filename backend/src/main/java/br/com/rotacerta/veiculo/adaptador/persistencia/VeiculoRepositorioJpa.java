@@ -18,19 +18,24 @@ class VeiculoRepositorioJpa implements VeiculoRepositorio {
 
     @Override
     public Veiculo salvar(Veiculo veiculo) {
-        return jpa.save(VeiculoEntity.de(veiculo)).paraDominio();
+        return jpa.saveAndFlush(VeiculoEntity.de(veiculo)).paraDominio();
     }
 
     @Override
-    public Optional<Veiculo> buscar(UUID id, UUID entregadorId) {
-        return jpa.findByIdAndEntregadorId(id, entregadorId).map(VeiculoEntity::paraDominio);
+    public Optional<Veiculo> buscar(UUID id) {
+        return jpa.findById(id).map(VeiculoEntity::paraDominio);
     }
 
     @Override
-    public List<Veiculo> listar(UUID entregadorId, boolean incluirInativos) {
+    public List<Veiculo> listar(boolean incluirInativos) {
         List<VeiculoEntity> encontrados = incluirInativos
-                ? jpa.findByEntregadorIdOrderByApelidoAsc(entregadorId)
-                : jpa.findByEntregadorIdAndAtivoTrueOrderByApelidoAsc(entregadorId);
+                ? jpa.findAllByOrderByPrefixoAsc()
+                : jpa.findByAtivoTrueOrderByPrefixoAsc();
         return encontrados.stream().map(VeiculoEntity::paraDominio).toList();
+    }
+
+    @Override
+    public boolean existePrefixo(String prefixo, UUID ignorarId) {
+        return jpa.existsByPrefixoAndIdNot(prefixo, ignorarId);
     }
 }

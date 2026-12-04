@@ -5,12 +5,16 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Porta de saída para persistir veículos. Todas as consultas são filtradas pelo dono (RN02). */
+/** Porta de saída para persistir veículos. */
 public interface VeiculoRepositorio {
 
     Veiculo salvar(Veiculo veiculo);
 
-    Optional<Veiculo> buscar(UUID id, UUID entregadorId);
+    Optional<Veiculo> buscar(UUID id);
 
-    List<Veiculo> listar(UUID entregadorId, boolean incluirInativos);
+    /** Ordenados pelo prefixo. */
+    List<Veiculo> listar(boolean incluirInativos);
+
+    /** @param prefixo já normalizado; {@code ignorarId} é o próprio veículo, numa edição */
+    boolean existePrefixo(String prefixo, UUID ignorarId);
 }

@@ -28,9 +28,9 @@ O projeto segue [Conventional Commits](https://www.conventionalcommits.org/pt-br
 | `ci` | Pipeline de integração contínua |
 | `chore` | Manutenção que não se encaixa acima |
 
-Escopos usados: `conta`, `veiculo`, `jornada`, `mapa`, `corrida`, `despesa`, `relatorio`, `banco`, `backend`, `frontend`.
+Escopos usados: `conta`, `veiculo`, `motorista`, `passageiro`, `viagem`, `agenda`, `mapa`, `relatorio`, `banco`, `backend`, `frontend`.
 
-Exemplo: `feat(corrida): permitir simular corrida antes de salvar`
+Exemplo: `feat(viagem): avisar quem está ocupado antes de salvar`
 
 ## Verificações locais
 

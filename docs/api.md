@@ -5,20 +5,17 @@ A documentação interativa completa fica no Swagger UI, em `http://localhost:80
 ## Convenções
 
 - Base: `/api`. JSON em UTF-8.
-- Autenticação: `Authorization: Bearer <token>` em tudo, exceto `/api/auth/**`.
-- Datas: `AAAA-MM-DD`. Instantes: ISO 8601 em UTC (`2026-12-02T15:04:05Z`).
-- Valores monetários e medidas: números decimais (`6.29`, `7.40`). O frontend só exibe, quem calcula é o backend.
-- Recursos de outro entregador respondem `404` (RN02).
+- Autenticação: `Authorization: Bearer <token>` em tudo, exceto `POST /api/auth/login`.
+- Datas: `AAAA-MM-DD`. Horários: ISO 8601 em UTC (`2026-12-10T10:00:00Z` é 07:00 em Brasília).
+- Valores monetários e medidas: números decimais (`6.29`, `112.00`). O frontend só exibe, quem calcula é o backend.
 - Erros seguem o **Problem Details** (RFC 9457):
 
 ```json
 {
-  "type": "about:blank",
   "title": "Dados inválidos",
   "status": 400,
   "detail": "Um ou mais campos estão inválidos.",
-  "instance": "/api/auth/registro",
-  "erros": { "email": "E-mail inválido." }
+  "erros": { "prefixo": "Informe o prefixo do veículo." }
 }
 ```
 
@@ -26,81 +23,139 @@ A documentação interativa completa fica no Swagger UI, em `http://localhost:80
 
 | Método | Caminho | Descrição |
 |---|---|---|
-| `POST` | `/api/auth/registro` | Cria conta e devolve token |
-| `POST` | `/api/auth/login` | Autentica e devolve token |
-| `GET` | `/api/conta` | Dados do entregador autenticado |
-| `GET` | `/api/veiculos?incluirInativos=false` | Lista veículos |
-| `POST` | `/api/veiculos` | Cadastra veículo |
-| `GET` `PUT` | `/api/veiculos/{id}` | Busca ou atualiza veículo |
-| `DELETE` | `/api/veiculos/{id}` | Desativa veículo (RN09) |
-| `POST` | `/api/veiculos/{id}/reativacao` | Reativa veículo |
-| `GET` | `/api/jornadas?de=&ate=` | Lista jornadas do período (padrão: 30 dias) |
-| `POST` | `/api/jornadas` | Abre jornada |
-| `GET` `PUT` `DELETE` | `/api/jornadas/{id}` | Busca, atualiza ou exclui jornada |
-| `GET` `POST` | `/api/jornadas/{id}/corridas` | Lista ou registra corridas |
-| `POST` | `/api/jornadas/{id}/corridas/simulacao` | Calcula a corrida sem salvar |
-| `PATCH` | `/api/jornadas/{id}/corridas/{corridaId}` | Atualiza valor recebido, plataforma e observação |
-| `DELETE` | `/api/jornadas/{id}/corridas/{corridaId}` | Exclui corrida |
-| `GET` `POST` | `/api/jornadas/{id}/despesas` | Lista ou registra despesas |
-| `PUT` `DELETE` | `/api/jornadas/{id}/despesas/{despesaId}` | Atualiza ou exclui despesa |
-| `GET` | `/api/relatorios/jornadas/{id}` | Resumo financeiro da jornada |
-| `GET` | `/api/relatorios/periodo?de=&ate=` | Resumo do período, com totais e dias |
-| `GET` | `/api/mapa/sugestoes?texto=` | Autocomplete de endereço (mínimo de 3 caracteres) |
-| `GET` | `/api/mapa/provedor` | Provedor de mapas ativo e se é simulado |
+| `POST` | `/api/auth/login` | Autentica o administrador e devolve o token |
+| `GET` | `/api/conta` | Dados do administrador |
+| `GET` `POST` | `/api/veiculos` | Lista (`?incluirInativos=true`) ou cadastra veículos |
+| `GET` `PUT` `DELETE` | `/api/veiculos/{id}` | Busca, atualiza ou desativa |
+| `POST` | `/api/veiculos/{id}/reativacao` | Reativa |
+| `GET` `POST` | `/api/motoristas` | Lista ou cadastra motoristas |
+| `GET` `PUT` `DELETE` | `/api/motoristas/{id}` | Busca, atualiza ou desativa |
+| `POST` | `/api/motoristas/{id}/reativacao` | Reativa |
+| `GET` `POST` | `/api/motoristas/{id}/afastamentos` | Afastamentos do motorista |
+| `PUT` `DELETE` | `/api/motoristas/{id}/afastamentos/{afastamentoId}` | Atualiza ou exclui |
+| `GET` | `/api/afastamentos?de=&ate=` | Afastamentos de todos os motoristas no período (agenda) |
+| `GET` `POST` | `/api/passageiros` | Lista ou cadastra passageiros |
+| `GET` `PUT` `DELETE` | `/api/passageiros/{id}` | Busca, atualiza ou desativa |
+| `POST` | `/api/passageiros/{id}/reativacao` | Reativa |
+| `GET` | `/api/viagens?de=&ate=` | Viagens com algum horário no período. Filtros: `veiculoId`, `motoristaId`, `passageiroId`, `incluirCanceladas` |
+| `POST` | `/api/viagens` | Agenda uma viagem (`409` com `choques` se houver conflito) |
+| `POST` | `/api/viagens/simulacao` | Calcula percurso e custo sem salvar |
+| `GET` | `/api/viagens/disponibilidade?saida=&retorno=&ignorar=` | Quem está ocupado no horário, e por quê |
+| `GET` `PUT` `DELETE` | `/api/viagens/{id}` | Busca, altera ou exclui |
+| `POST` | `/api/viagens/{id}/cancelamento` | Cancela e libera o horário |
+| `GET` `POST` | `/api/viagens/{id}/despesas` | Despesas da viagem |
+| `PUT` `DELETE` | `/api/viagens/{id}/despesas/{despesaId}` | Atualiza ou exclui |
+| `GET` | `/api/relatorios/periodo?de=&ate=` | Custos por período, veículo, motorista e dia |
+| `GET` | `/api/mapa/sugestoes?texto=` | Autocomplete de endereços |
+| `GET` | `/api/mapa/provedor` | Provedor de mapas ativo (real ou simulado) |
 
-## Exemplo: um dia de trabalho
+## Exemplos
+
+### Login
+
+```http
+POST /api/auth/login
+{ "email": "admin@rotacerta.local", "senha": "rotacerta123" }
+```
+
+```json
+{ "token": "eyJ…", "expiraEm": "2026-12-04T23:00:00Z", "administrador": { "nome": "Administrador", "email": "admin@rotacerta.local" } }
+```
+
+### Veículo
 
 ```http
 POST /api/veiculos
-{ "apelido": "Titan 160", "tipo": "MOTO", "placa": "ABC1D23", "consumos": { "GASOLINA": 38 } }
-
-POST /api/jornadas
-{ "data": "2026-12-02", "veiculoPadraoId": "…", "combustivel": "GASOLINA", "precoLitro": 6.29 }
-
-POST /api/jornadas/{id}/corridas
-{ "origem": "Praça Cívica, Goiânia", "destino": "Rua T-63, Setor Bueno, Goiânia", "valorRecebido": 12.00, "plataforma": "iFood" }
-
-POST /api/jornadas/{id}/corridas
-{ "distanciaKm": 17, "combustivel": "ETANOL", "precoLitro": 4.49, "valorRecebido": 20.00 }
+{
+  "prefixo": "VAN-01", "tipo": "VAN", "modelo": "Sprinter 416", "placa": "UIO3C45",
+  "lugares": 15, "categoriaCnh": "D", "consumos": { "DIESEL": 9 }
+}
 ```
 
-`combustivel` e `precoLitro` são opcionais: sem eles vale o que está na jornada. Se `combustivel` for diferente do da jornada, `precoLitro` é obrigatório (RN18); sem ele a resposta é `422`:
+A resposta traz `custoDesgastePorKm`, a média do tipo (R$ 0,65 para van, RN25). Van com mais de 8 lugares e `categoriaCnh` B responde `422`.
 
-```json
-{ "status": 422, "title": "Regra de negócio violada", "detail": "Informe o preço do litro de etanol: a jornada está com gasolina." }
+### Agendar viagem
+
+```http
+POST /api/viagens
+{
+  "veiculoId": "…", "motoristaId": "…", "passageiroIds": ["…", "…", "…"],
+  "saida": "2026-12-10T10:00:00Z", "retorno": "2026-12-10T21:00:00Z",
+  "origem": "Garagem da Secretaria, Goiânia, GO",
+  "destinos": ["Anápolis, GO"],
+  "retornaAOrigem": true,
+  "combustivel": "DIESEL", "precoLitro": 6.10,
+  "observacao": "Levar documentos do convênio"
+}
 ```
 
-Resposta da corrida (resumida):
+Sem `distanciaKm`, o mapa calcula a rota pelas paradas. Com `distanciaKm`, vale a distância informada (RF10).
+
+Resposta (resumida):
 
 ```json
 {
   "id": "6f1c…",
-  "origem": { "endereco": "Praça Cívica, Centro, Goiânia, GO, Brasil", "latitude": -16.6799, "longitude": -49.2539 },
-  "destino": { "endereco": "Rua T-63, Setor Bueno, Goiânia, GO, Brasil", "latitude": -16.7061, "longitude": -49.2701 },
-  "distanciaKm": 7.40,
-  "duracaoMinutos": 14,
+  "situacao": "AGENDADA",
+  "veiculo": { "prefixo": "VAN-01", "tipo": "VAN", "lugares": 15, "categoriaCnh": "D" },
+  "motorista": { "nome": "João Pereira" },
+  "passageiros": [{ "nome": "Beatriz Alves" }, { "nome": "Luana Martins" }, { "nome": "Rafael Costa" }],
+  "destinos": [{ "endereco": "Anápolis, GO, Brasil", "latitude": -16.33, "longitude": -48.95 }],
+  "distanciaKm": 112.00,
   "modoDistancia": "ROTA_CALCULADA",
-  "combustivel": "GASOLINA",
-  "precoLitro": 6.290,
-  "consumoKmPorLitro": 38.00,
-  "litros": 0.195,
-  "custoCombustivel": 1.22,
-  "custoDesgasteKm": 0.20,
-  "custoDesgaste": 1.48,
-  "custoTotal": 2.70,
-  "valorRecebido": 12.00,
-  "saldo": 9.30,
-  "plataforma": "iFood"
+  "litros": 12.444,
+  "custoDesgasteKm": 0.6500,
+  "custos": {
+    "combustivel": 75.91, "desgaste": 72.80, "despesas": 0.00,
+    "total": 148.71, "custoPorKm": 1.33, "custoPorPassageiro": 49.57
+  },
+  "despesas": []
 }
 ```
 
-A resposta do veículo traz em `custoDesgastePorKm` a média de desgaste do tipo dele: R$ 0,20 para moto e R$ 0,30 para carro (RN16).
+### Choque de horário
 
-Para informar a distância sem usar o mapa (RF08), envie `distanciaKm` no lugar de `origem` e `destino`:
+Se o veículo, o motorista ou algum passageiro já estiverem em outra viagem no horário, ou se o motorista estiver afastado, a resposta é `409` com todos os choques:
 
 ```json
-{ "distanciaKm": 7.4, "valorRecebido": 12.00 }
+{
+  "title": "Choque de horário",
+  "status": 409,
+  "detail": "O veículo VAN-01 já está em uso 10/12 das 07:00 às 12:00 (viagem para Anápolis).",
+  "choques": [
+    { "recurso": "VEICULO", "recursoId": "…", "viagemId": "…",
+      "mensagem": "O veículo VAN-01 já está em uso 10/12 das 07:00 às 12:00 (viagem para Anápolis)." },
+    { "recurso": "PASSAGEIRO", "recursoId": "…", "viagemId": "…",
+      "mensagem": "Beatriz Alves já está em outra viagem 10/12 das 07:00 às 12:00 (VAN-01 para Anápolis)." },
+    { "recurso": "MOTORISTA", "recursoId": "…", "viagemId": null,
+      "mensagem": "Ana Rocha está afastado nesse período (férias de 02/12 a 12/12)." }
+  ]
+}
 ```
+
+### Disponibilidade
+
+```http
+GET /api/viagens/disponibilidade?saida=2026-12-10T10:00:00Z&retorno=2026-12-10T21:00:00Z
+```
+
+```json
+[
+  { "recurso": "VEICULO", "recursoId": "…", "viagemId": "…", "motivo": "Em viagem para Anápolis, 10/12 das 07:00 às 12:00" },
+  { "recurso": "MOTORISTA", "recursoId": "…", "viagemId": null, "motivo": "Afastado: férias de 02/12 a 12/12" }
+]
+```
+
+Na edição de uma viagem, envie `ignorar` com o id dela, para ela não aparecer como ocupando o próprio horário.
+
+### Afastamento
+
+```http
+POST /api/motoristas/{id}/afastamentos
+{ "tipo": "ATESTADO", "inicio": "2026-12-10", "fim": "2026-12-12", "observacao": null }
+```
+
+Se o motorista já estiver escalado no período, a resposta é `409` com as viagens em `choques`: troque o motorista delas antes (RN14).
 
 ## Códigos de resposta
 
@@ -108,8 +163,8 @@ Para informar a distância sem usar o mapa (RF08), envie `distanciaKm` no lugar 
 |---|---|
 | `200` / `201` / `204` | Sucesso |
 | `400` | Corpo mal formatado ou campo inválido (lista em `erros`) |
-| `401` | Sem token, token expirado ou login incorreto |
-| `404` | Recurso inexistente ou de outro entregador |
-| `409` | E-mail já cadastrado, jornada já existente na data |
-| `422` | Regra de negócio violada, endereço não encontrado |
+| `401` | Sem token, token inválido ou expirado, login incorreto |
+| `404` | Recurso inexistente |
+| `409` | Choque de horário (`choques`), prefixo ou documento repetido, afastamento sobreposto |
+| `422` | Regra de negócio: CNH, lotação, cadastro desativado, retorno antes da saída, viagem cancelada, local não encontrado |
 | `503` | API de mapas fora do ar, sem cota ou com chave inválida |

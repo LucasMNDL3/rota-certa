@@ -10,7 +10,7 @@ public class EnderecoNaoEncontradoException extends RegraDeNegocioException {
     }
 
     public static EnderecoNaoEncontradoException para(String endereco) {
-        return new EnderecoNaoEncontradoException(("Não encontramos o endereço \"%s\". Inclua bairro e cidade, "
-                + "ou informe a distância manualmente.").formatted(endereco));
+        return new EnderecoNaoEncontradoException(("Não encontramos o local \"%s\". Inclua a cidade e o estado "
+                + "(ex.: Anápolis, GO) ou informe a distância manualmente.").formatted(endereco));
     }
 }

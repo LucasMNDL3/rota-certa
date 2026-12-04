@@ -15,7 +15,9 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
@@ -36,6 +38,10 @@ public class ConfiguracaoSeguranca {
 
     private static final int TAMANHO_MINIMO_SEGREDO_BYTES = 32;
 
+    /** Claim que marca o token como do administrador. Tokens da versão 0.x (entregadores) não têm. */
+    public static final String CLAIM_PAPEL = "papel";
+    public static final String PAPEL_ADMINISTRADOR = "ADMIN";
+
     private static final String[] ROTAS_PUBLICAS = {
         "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
         "/actuator/health/**", "/actuator/info", "/error"
@@ -48,7 +54,7 @@ public class ConfiguracaoSeguranca {
                 .cors(Customizer.withDefaults())
                 .sessionManagement(sessao -> sessao.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(rotas -> rotas
-                        .requestMatchers(HttpMethod.POST, "/api/auth/registro", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(ROTAS_PUBLICAS).permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(recurso -> recurso.jwt(Customizer.withDefaults()));
@@ -75,7 +81,9 @@ public class ConfiguracaoSeguranca {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(chaveJwt)
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(propriedades.emissor()));
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                JwtValidators.createDefaultWithIssuer(propriedades.emissor()),
+                new JwtClaimValidator<String>(CLAIM_PAPEL, PAPEL_ADMINISTRADOR::equals)));
         return decoder;
     }
 

@@ -6,6 +6,7 @@ import br.com.rotacerta.mapa.dominio.Coordenada;
 import br.com.rotacerta.mapa.dominio.LocalEncontrado;
 import br.com.rotacerta.mapa.dominio.PerfilDeRota;
 import br.com.rotacerta.mapa.dominio.Trecho;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class ProvedorDeMapasSimuladoTest {
@@ -30,14 +31,14 @@ class ProvedorDeMapasSimuladoTest {
     }
 
     @Test
-    void distanciaDaRotaEhMaiorQueALinhaReta() {
+    void distanciaDaRotaSomaOsTrechosComFatorDeTortuosidade() {
         Coordenada a = provedor.geocodificar("Origem").orElseThrow().coordenada();
         Coordenada b = provedor.geocodificar("Destino").orElseThrow().coordenada();
 
-        Trecho trecho = provedor.rotear(a, b, PerfilDeRota.MOTO);
+        Trecho trecho = provedor.rotear(List.of(a, b, a), PerfilDeRota.CARRO);
 
         assertThat(trecho.distanciaMetros())
-                .isEqualTo(a.distanciaEmLinhaRetaMetros(b) * ProvedorDeMapasSimulado.FATOR_TORTUOSIDADE);
+                .isEqualTo(2 * a.distanciaEmLinhaRetaMetros(b) * ProvedorDeMapasSimulado.FATOR_TORTUOSIDADE);
         assertThat(trecho.duracaoSegundos()).isPositive();
     }
 

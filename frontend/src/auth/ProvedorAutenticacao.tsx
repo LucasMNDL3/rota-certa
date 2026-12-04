@@ -1,17 +1,17 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { lerSessao, quandoSessaoExpirar, salvarSessao } from '../api/cliente'
-import type { Entregador, Sessao } from '../types/api'
+import type { Administrador, Sessao } from '../types/api'
 import { ContextoAutenticacao } from './contexto'
 
 export function ProvedorAutenticacao({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
-  const [entregador, setEntregador] = useState<Entregador | null>(() => lerSessao()?.entregador ?? null)
+  const [administrador, setAdministrador] = useState<Administrador | null>(() => lerSessao()?.administrador ?? null)
 
   const sair = useCallback(() => {
     salvarSessao(null)
     queryClient.clear()
-    setEntregador(null)
+    setAdministrador(null)
   }, [queryClient])
 
   useEffect(() => {
@@ -20,10 +20,10 @@ export function ProvedorAutenticacao({ children }: { children: ReactNode }) {
 
   const entrar = useCallback((sessao: Sessao) => {
     salvarSessao(sessao)
-    setEntregador(sessao.entregador)
+    setAdministrador(sessao.administrador)
   }, [])
 
-  const valor = useMemo(() => ({ entregador, entrar, sair }), [entregador, entrar, sair])
+  const valor = useMemo(() => ({ administrador, entrar, sair }), [administrador, entrar, sair])
 
   return <ContextoAutenticacao.Provider value={valor}>{children}</ContextoAutenticacao.Provider>
 }
