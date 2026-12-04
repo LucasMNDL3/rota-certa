@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diaClicado, intervaloDoAfastamento, posicaoNaSemana } from './posicao'
+import { DIA_MS, colunaClicada, intervaloDoAfastamento, posicaoNaSemana, posicaoNoIntervalo } from './posicao'
 
 const ms = (iso: string) => new Date(iso).getTime()
 // Semana de segunda 07/12/2026 a domingo 13/12/2026 (Brasília)
@@ -37,9 +37,18 @@ describe('posição na linha do tempo da semana', () => {
     expect(posicao.largura).toBeCloseTo((2 / 7) * 100)
   })
 
-  it('descobre o dia clicado pela posição', () => {
-    expect(diaClicado(0, 700)).toBe(0)
-    expect(diaClicado(250, 700)).toBe(2)
-    expect(diaClicado(700, 700)).toBe(6)
+  it('na visão de um dia, posiciona pelas horas', () => {
+    const posicao = posicaoNoIntervalo(ms('2026-12-09T06:00:00-03:00'), ms('2026-12-09T18:00:00-03:00'),
+      ms('2026-12-09T00:00:00-03:00'), DIA_MS)!
+
+    expect(posicao.esquerda).toBeCloseTo(25)
+    expect(posicao.largura).toBeCloseTo(50)
+  })
+
+  it('descobre a coluna clicada pela posição', () => {
+    expect(colunaClicada(0, 700, 7)).toBe(0)
+    expect(colunaClicada(250, 700, 7)).toBe(2)
+    expect(colunaClicada(700, 700, 7)).toBe(6)
+    expect(colunaClicada(479, 960, 24)).toBe(11)
   })
 })

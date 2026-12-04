@@ -33,7 +33,7 @@ export function ReciboViagem({ viagem, simulacao = false }: { viagem: Viagem; si
           unidade: 'R$',
           valor: custos.combustivel,
           casas: 2,
-          inteiros: 4,
+          inteiros: 3,
           acessivel: formatarMoeda(custos.combustivel),
         }}
         leituras={[

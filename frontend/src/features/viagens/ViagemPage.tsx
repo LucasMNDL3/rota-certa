@@ -130,7 +130,7 @@ function DetalheViagem({ viagem }: { viagem: Viagem }) {
         </Superficie>
       )}
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem]">
         <div className="grid gap-6">
           <Superficie className="p-4 sm:p-5">
             <h2 className="text-xl font-bold">Quem vai</h2>
@@ -172,8 +172,9 @@ function DetalheViagem({ viagem }: { viagem: Viagem }) {
                 {viagem.passageiros.map((passageiro) => (
                   <li key={passageiro.id} className="flex flex-wrap items-baseline justify-between gap-x-3 px-3 py-2">
                     <span className="font-semibold">{passageiro.nome}</span>
-                    <span className="text-sm text-asfalto-suave">
-                      {[passageiro.documento && `Doc. ${passageiro.documento}`, passageiro.telefone].filter(Boolean).join('   ')}
+                    <span className="flex flex-wrap gap-x-3 text-sm text-asfalto-suave">
+                      {passageiro.documento && <span>Doc. {passageiro.documento}</span>}
+                      {passageiro.telefone && <span>{passageiro.telefone}</span>}
                     </span>
                   </li>
                 ))}
@@ -231,7 +232,7 @@ function DetalheViagem({ viagem }: { viagem: Viagem }) {
           </div>
         </div>
 
-        <aside className="lg:sticky lg:top-6" aria-label="Custo da viagem">
+        <aside className="order-first lg:sticky lg:top-6 lg:order-none" aria-label="Custo da viagem">
           <ReciboViagem viagem={viagem} />
         </aside>
       </div>

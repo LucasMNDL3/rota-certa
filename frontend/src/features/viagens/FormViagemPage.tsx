@@ -169,13 +169,17 @@ function valoresIniciais(viagem: Viagem | undefined, parametros: URLSearchParams
     }
   }
   const data = parametros.get('data') ?? somarDias(hojeIso(), 1)
+  // Vindo da agenda do dia, a hora clicada vira a saída, com 4 horas de viagem sugeridas
+  const hora = HORA.test(parametros.get('hora') ?? '') ? parametros.get('hora')! : '07:00'
+  const horaDeVolta = Number(hora.slice(0, 2)) + (parametros.has('hora') ? 4 : 11)
+  const retorno = horaDeVolta <= 23 ? `${String(horaDeVolta).padStart(2, '0')}:00` : '23:59'
   const veiculoId = veiculos.some((v) => v.id === parametros.get('veiculoId')) ? parametros.get('veiculoId')! : ''
   const combustivel = combustiveisDo(veiculos.find((v) => v.id === veiculoId))[0] ?? 'GASOLINA'
   return {
     dataSaida: data,
-    horaSaida: '07:00',
+    horaSaida: hora,
     dataRetorno: data,
-    horaRetorno: '18:00',
+    horaRetorno: retorno,
     veiculoId,
     motoristaId: parametros.get('motoristaId') ?? '',
     passageiroIds: [],
@@ -326,7 +330,7 @@ function FormularioViagem({ viagem, veiculos, motoristas, passageiros, mapaSimul
 
       <form
         noValidate
-        className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]"
+        className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem]"
         onSubmit={
           previa
             ? (evento) => {
@@ -340,11 +344,11 @@ function FormularioViagem({ viagem, veiculos, motoristas, passageiros, mapaSimul
           <Superficie className="grid gap-4 p-4 sm:p-5">
             <h2 className="text-lg font-bold">Quando</h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="grid grid-cols-[1fr_7rem] gap-2">
+              <div className="grid grid-cols-[1fr_8.5rem] gap-2">
                 <Campo rotulo="Saída" type="date" erro={errors.dataSaida?.message} {...register('dataSaida')} />
                 <Campo rotulo="Hora" type="time" erro={errors.horaSaida?.message} {...register('horaSaida')} />
               </div>
-              <div className="grid grid-cols-[1fr_7rem] gap-2">
+              <div className="grid grid-cols-[1fr_8.5rem] gap-2">
                 <Campo rotulo="Retorno" type="date" erro={errors.dataRetorno?.message} {...register('dataRetorno')} />
                 <Campo rotulo="Hora" type="time" erro={errors.horaRetorno?.message} {...register('horaRetorno')} />
               </div>

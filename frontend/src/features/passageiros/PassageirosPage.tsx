@@ -129,9 +129,10 @@ export function PassageirosPage() {
               <li key={passageiro.id} className={`flex flex-wrap items-center gap-3 px-4 py-3 ${passageiro.ativo ? '' : 'opacity-70'}`}>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{passageiro.nome}</p>
-                  <p className="text-sm text-asfalto-suave">
-                    {[passageiro.documento && `Doc. ${passageiro.documento}`, passageiro.telefone].filter(Boolean).join('   ') ||
-                      'Sem documento e telefone'}
+                  <p className="flex flex-wrap gap-x-3 text-sm text-asfalto-suave">
+                    {passageiro.documento && <span>Doc. {passageiro.documento}</span>}
+                    {passageiro.telefone && <span>{passageiro.telefone}</span>}
+                    {!passageiro.documento && !passageiro.telefone && <span>Sem documento e telefone</span>}
                   </p>
                 </div>
                 {!passageiro.ativo && <Selo tom="prejuizo">Desativado</Selo>}

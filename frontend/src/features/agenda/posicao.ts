@@ -15,22 +15,25 @@ export interface Posicao {
 }
 
 /**
- * Posição de um intervalo [início, fim) na semana que começa na segunda-feira informada.
- * Devolve nulo se o intervalo não tem nenhum instante na semana.
+ * Posição de um intervalo [início, fim) dentro da janela [começo, começo + duração).
+ * Devolve nulo se o intervalo não tem nenhum instante na janela.
  */
-export function posicaoNaSemana(inicioMs: number, fimMs: number, segunda: string): Posicao | null {
-  const comeco = inicioDoDia(segunda)
-  const final = comeco + SEMANA_MS
-  if (fimMs <= comeco || inicioMs >= final) return null
-  const esquerdaMs = Math.max(inicioMs, comeco)
-  const direitaMs = Math.min(fimMs, final)
+export function posicaoNoIntervalo(inicioMs: number, fimMs: number, comecoMs: number, duracaoMs: number): Posicao | null {
+  const finalMs = comecoMs + duracaoMs
+  if (fimMs <= comecoMs || inicioMs >= finalMs) return null
+  const esquerdaMs = Math.max(inicioMs, comecoMs)
+  const direitaMs = Math.min(fimMs, finalMs)
   return {
-    esquerda: ((esquerdaMs - comeco) / SEMANA_MS) * 100,
-    largura: ((direitaMs - esquerdaMs) / SEMANA_MS) * 100,
-    continuaAntes: inicioMs < comeco,
-    continuaDepois: fimMs > final,
+    esquerda: ((esquerdaMs - comecoMs) / duracaoMs) * 100,
+    largura: ((direitaMs - esquerdaMs) / duracaoMs) * 100,
+    continuaAntes: inicioMs < comecoMs,
+    continuaDepois: fimMs > finalMs,
   }
 }
+
+/** Posição na semana que começa na segunda-feira informada. */
+export const posicaoNaSemana = (inicioMs: number, fimMs: number, segunda: string) =>
+  posicaoNoIntervalo(inicioMs, fimMs, inicioDoDia(segunda), SEMANA_MS)
 
 /** Afastamento em dias inteiros: da meia-noite do primeiro dia à meia-noite depois do último. */
 export const intervaloDoAfastamento = (inicio: string, fim: string) => ({
@@ -38,6 +41,6 @@ export const intervaloDoAfastamento = (inicio: string, fim: string) => ({
   fimMs: inicioDoDia(somarDias(fim, 1)),
 })
 
-/** Dia da semana (0 = segunda) clicado numa faixa, pela posição horizontal. */
-export const diaClicado = (deslocamentoX: number, largura: number) =>
-  Math.min(6, Math.max(0, Math.floor((deslocamentoX / largura) * 7)))
+/** Coluna clicada numa faixa com {@code colunas} colunas iguais, pela posição horizontal. */
+export const colunaClicada = (deslocamentoX: number, largura: number, colunas: number) =>
+  Math.min(colunas - 1, Math.max(0, Math.floor((deslocamentoX / largura) * colunas)))

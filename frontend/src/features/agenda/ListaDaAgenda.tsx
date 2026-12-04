@@ -31,7 +31,10 @@ export function ListaDaAgenda({
                 <span className="faixa-de-obra h-8 w-1.5 shrink-0 rounded-sm" aria-hidden="true" />
                 <span className="font-semibold">{nomes.get(afastamento.motoristaId) ?? 'Motorista'}</span>
                 <span className="text-sm text-asfalto-suave">
-                  {NOMES_AFASTAMENTO[afastamento.tipo]}, {formatarDiaMes(afastamento.inicio)} a {formatarDiaMes(afastamento.fim)}
+                  {NOMES_AFASTAMENTO[afastamento.tipo]},{' '}
+                  {afastamento.inicio === afastamento.fim
+                    ? formatarDiaMes(afastamento.inicio)
+                    : `${formatarDiaMes(afastamento.inicio)} a ${formatarDiaMes(afastamento.fim)}`}
                 </span>
               </li>
             ))}

@@ -1,14 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { mensagemDeErro } from '../../api/cliente'
 import { api, chaves } from '../../api/endpoints'
 import { Aviso, Botao, CabecalhoDePagina, Carregando, Opcoes, Vazio } from '../../components/ui'
-import { hojeIso, inicioDaSemana, somarDias } from '../../lib/datas'
-import { NOMES_TIPO_VEICULO } from '../../lib/formatar'
-import { LinhaDoTempo } from './LinhaDoTempo'
+import { diasDaSemana, hojeIso, inicioDaSemana, inicioDoDia, somarDias } from '../../lib/datas'
+import { NOMES_TIPO_VEICULO, formatarDataCurta, formatarDataLonga } from '../../lib/formatar'
+import { LinhaDoTempo, type ColunaDaAgenda } from './LinhaDoTempo'
 import { ListaDaAgenda } from './ListaDaAgenda'
+import { DIA_MS, SEMANA_MS } from './posicao'
 
 const mesAno = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' })
 const diaSo = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', timeZone: 'UTC' })
@@ -22,11 +23,21 @@ function descreverSemana(segunda: string) {
   return `${mesAno.format(inicio).replace(/ de \d{4}$/, '')} a ${mesAno.format(fim)}`
 }
 
-/** Tela inicial: a semana da frota inteira, com viagens e afastamentos (RF13). */
+const HORAS = Array.from({ length: 24 }, (_, hora) => String(hora).padStart(2, '0'))
+
+/**
+ * Tela inicial: a frota inteira na semana ou num dia, com viagens e afastamentos (RF13).
+ * A semana dá a visão geral; o dia mostra os horários com folga para ler cada viagem.
+ */
 export function AgendaPage() {
-  const [segunda, setSegunda] = useState(() => inicioDaSemana(hojeIso()))
+  const navigate = useNavigate()
+  const hoje = hojeIso()
+  const [escala, setEscala] = useState<'semana' | 'dia'>('semana')
+  const [dia, setDia] = useState(hoje)
   const [agruparPor, setAgruparPor] = useState<'veiculo' | 'motorista'>('veiculo')
+  const segunda = inicioDaSemana(dia)
   const domingo = somarDias(segunda, 6)
+  const passo = escala === 'semana' ? 7 : 1
 
   const filtro = { de: segunda, ate: domingo }
   const viagens = useQuery({ queryKey: chaves.viagens(filtro), queryFn: () => api.viagens.listar(filtro) })
@@ -51,17 +62,46 @@ export function AgendaPage() {
       : (motoristas.data ?? []).map((motorista) => ({ id: motorista.id, titulo: motorista.nome, detalhe: `CNH ${motorista.categoriaCnh}` }))
 
   const totalViagens = (viagens.data ?? []).filter((viagem) => viagem.situacao !== 'CANCELADA').length
+  const parametroLinha = agruparPor === 'veiculo' ? 'veiculoId' : 'motoristaId'
+  const horaAtual = new Date().getHours()
+
+  const colunas: ColunaDaAgenda[] =
+    escala === 'semana'
+      ? diasDaSemana(segunda).map((data) => ({
+          chave: data,
+          rotulo: formatarDataCurta(data).replace(/ de \w+$/, ''),
+          destaque: data === hoje,
+          aoClicar: () => {
+            setDia(data)
+            setEscala('dia')
+          },
+        }))
+      : HORAS.map((hora, indice) => ({
+          chave: hora,
+          rotulo: indice % 2 === 0 ? `${hora}h` : '',
+          destaque: dia === hoje && indice === horaAtual,
+        }))
+
+  function agendarEm(coluna: number, linhaId: string) {
+    const destino =
+      escala === 'semana'
+        ? `data=${diasDaSemana(segunda)[coluna]}`
+        : `data=${dia}&hora=${HORAS[coluna]}:00`
+    navigate(`/viagens/nova?${destino}&${parametroLinha}=${linhaId}`)
+  }
 
   return (
     <div>
       <CabecalhoDePagina
         titulo="Agenda"
         descricao={
-          carregando
-            ? descreverSemana(segunda)
-            : `${descreverSemana(segunda)}: ${totalViagens} ${totalViagens === 1 ? 'viagem' : 'viagens'}, ${afastamentos.data?.length ?? 0} ${
-                afastamentos.data?.length === 1 ? 'afastamento' : 'afastamentos'
-              }`
+          escala === 'dia'
+            ? formatarDataLonga(dia)
+            : carregando
+              ? descreverSemana(segunda)
+              : `${descreverSemana(segunda)}: ${totalViagens} ${totalViagens === 1 ? 'viagem' : 'viagens'}, ${afastamentos.data?.length ?? 0} ${
+                  afastamentos.data?.length === 1 ? 'afastamento' : 'afastamentos'
+                }`
         }
         acoes={
           <Link
@@ -76,17 +116,36 @@ export function AgendaPage() {
 
       <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
         <div className="flex items-center gap-1">
-          <Botao variante="secundario" aria-label="Semana anterior" className="px-3" onClick={() => setSegunda(somarDias(segunda, -7))}>
+          <Botao
+            variante="secundario"
+            aria-label={escala === 'semana' ? 'Semana anterior' : 'Dia anterior'}
+            className="px-3"
+            onClick={() => setDia(somarDias(dia, -passo))}
+          >
             <ChevronLeft className="size-5" aria-hidden="true" />
           </Botao>
-          <Botao variante="secundario" onClick={() => setSegunda(inicioDaSemana(hojeIso()))}>
-            Esta semana
+          <Botao variante="secundario" onClick={() => setDia(hoje)}>
+            {escala === 'semana' ? 'Esta semana' : 'Hoje'}
           </Botao>
-          <Botao variante="secundario" aria-label="Próxima semana" className="px-3" onClick={() => setSegunda(somarDias(segunda, 7))}>
+          <Botao
+            variante="secundario"
+            aria-label={escala === 'semana' ? 'Próxima semana' : 'Próximo dia'}
+            className="px-3"
+            onClick={() => setDia(somarDias(dia, passo))}
+          >
             <ChevronRight className="size-5" aria-hidden="true" />
           </Botao>
         </div>
-        <div className="hidden md:block">
+        <div className="hidden gap-4 md:flex">
+          <Opcoes
+            rotulo="Ver"
+            opcoes={[
+              { valor: 'semana', nome: 'Semana' },
+              { valor: 'dia', nome: 'Dia' },
+            ]}
+            valor={escala}
+            aoMudar={setEscala}
+          />
           <Opcoes
             rotulo="Uma linha por"
             opcoes={[
@@ -118,15 +177,20 @@ export function AgendaPage() {
           <>
             <div className="hidden md:block">
               <LinhaDoTempo
-                segunda={segunda}
+                colunas={colunas}
+                comecoMs={inicioDoDia(escala === 'semana' ? segunda : dia)}
+                duracaoMs={escala === 'semana' ? SEMANA_MS : DIA_MS}
                 linhas={linhas}
                 agruparPor={agruparPor}
                 viagens={viagens.data!}
                 afastamentos={afastamentos.data!}
+                aoClicarVazio={agendarEm}
               />
               <p className="mt-2 text-sm text-asfalto-suave">
-                Clique num espaço livre de uma linha para agendar naquele dia. Listras amarelas e pretas: motorista
-                afastado.
+                {escala === 'semana'
+                  ? 'Clique no nome do dia para ver os horários, ou num espaço livre para agendar naquele dia.'
+                  : 'Clique num espaço livre para agendar naquele horário.'}{' '}
+                Listras amarelas e pretas: motorista afastado.
               </p>
             </div>
             <div className="md:hidden">
