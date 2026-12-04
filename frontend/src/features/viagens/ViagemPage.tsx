@@ -6,6 +6,7 @@ import { mensagemDeErro } from '../../api/cliente'
 import { api, chaves } from '../../api/endpoints'
 import { PlacaMercosul } from '../../components/PlacaMercosul'
 import { Aviso, Botao, Campo, Carregando, Selo, Superficie } from '../../components/ui'
+import { estiloBotao } from '../../components/estiloBotao'
 import {
   NOMES_SITUACAO,
   NOMES_TIPO_VEICULO,
@@ -16,7 +17,7 @@ import {
 } from '../../lib/formatar'
 import type { Viagem } from '../../types/api'
 import { TOM_SITUACAO } from './situacao'
-import { PlacaDeDestinos } from './PlacaDeDestinos'
+import { RoteiroDaViagem } from './RoteiroDaViagem'
 import { ReciboViagem } from './ReciboViagem'
 import { SecaoDespesas } from './SecaoDespesas'
 
@@ -62,7 +63,7 @@ function DetalheViagem({ viagem }: { viagem: Viagem }) {
 
   return (
     <div>
-      <Link to="/" className="inline-flex min-h-11 items-center gap-1 font-semibold text-asfalto-suave hover:text-asfalto">
+      <Link to="/" className="inline-flex min-h-11 items-center gap-1 font-semibold text-grafite-suave hover:text-grafite">
         <ChevronLeft className="size-5" aria-hidden="true" />
         Agenda
       </Link>
@@ -70,7 +71,7 @@ function DetalheViagem({ viagem }: { viagem: Viagem }) {
       <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
         <div className={`min-w-0 ${cancelada ? 'opacity-60' : ''}`}>
           <h1 className="sr-only">Viagem para {viagem.destinos.map((d) => nomeCurto(d.endereco)).join(', ')}</h1>
-          <PlacaDeDestinos origem={viagem.origem} destinos={viagem.destinos} retornaAOrigem={viagem.retornaAOrigem} />
+          <RoteiroDaViagem origem={viagem.origem} destinos={viagem.destinos} retornaAOrigem={viagem.retornaAOrigem} />
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Selo tom={TOM_SITUACAO[viagem.situacao]}>{NOMES_SITUACAO[viagem.situacao]}</Selo>
             <span className="font-semibold">
@@ -82,7 +83,7 @@ function DetalheViagem({ viagem }: { viagem: Viagem }) {
           <div className="flex flex-wrap gap-2">
             <Link
               to={`/viagens/${viagem.id}/editar`}
-              className="inline-flex min-h-12 items-center rounded-lg bg-placa px-5 font-semibold text-white hover:bg-placa-escura"
+              className={estiloBotao('primario')}
             >
               Editar
             </Link>
@@ -108,7 +109,7 @@ function DetalheViagem({ viagem }: { viagem: Viagem }) {
       {cancelando && (
         <Superficie className="mt-4 max-w-xl p-4">
           <p className="font-bold">Cancelar esta viagem?</p>
-          <p className="mt-1 text-sm text-asfalto-suave">
+          <p className="mt-1 text-sm text-grafite-suave">
             Ela continua no histórico, e o veículo, o motorista e os passageiros ficam livres no horário.
           </p>
           <Campo
@@ -135,23 +136,23 @@ function DetalheViagem({ viagem }: { viagem: Viagem }) {
           <Superficie className="p-4 sm:p-5">
             <h2 className="text-xl font-bold">Quem vai</h2>
             <div className="mt-3 grid gap-4 sm:grid-cols-2">
-              <div className="flex items-start justify-between gap-3 rounded-lg bg-concreto p-3">
+              <div className="flex items-start justify-between gap-3 rounded-lg bg-fundo p-3">
                 <div className="min-w-0">
-                  <p className="text-sm text-asfalto-suave">Veículo</p>
-                  <p className="text-lg font-extrabold tracking-tight">{viagem.veiculo.prefixo}</p>
-                  <p className="text-sm text-asfalto-suave">
+                  <p className="text-sm text-grafite-suave">Veículo</p>
+                  <p className="text-lg font-bold tracking-tight [font-stretch:112.5%]">{viagem.veiculo.prefixo}</p>
+                  <p className="text-sm text-grafite-suave">
                     {[NOMES_TIPO_VEICULO[viagem.veiculo.tipo], viagem.veiculo.modelo].filter(Boolean).join(' ')}
                   </p>
                 </div>
                 {viagem.veiculo.placa && <PlacaMercosul placa={viagem.veiculo.placa} />}
               </div>
-              <div className="rounded-lg bg-concreto p-3">
-                <p className="text-sm text-asfalto-suave">Motorista</p>
+              <div className="rounded-lg bg-fundo p-3">
+                <p className="text-sm text-grafite-suave">Motorista</p>
                 <Link to={`/motoristas/${viagem.motorista.id}`} className="text-lg font-bold hover:underline">
                   {viagem.motorista.nome}
                 </Link>
                 {viagem.motorista.telefone && (
-                  <a href={`tel:${viagem.motorista.telefone}`} className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-placa">
+                  <a href={`tel:${viagem.motorista.telefone}`} className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-marca-texto">
                     <Phone className="size-4" aria-hidden="true" />
                     {viagem.motorista.telefone}
                   </a>
@@ -161,18 +162,18 @@ function DetalheViagem({ viagem }: { viagem: Viagem }) {
 
             <h3 className="mt-5 font-bold">
               Passageiros{' '}
-              <span className="font-normal text-asfalto-suave">
+              <span className="font-normal text-grafite-suave">
                 ({viagem.passageiros.length} de {viagem.veiculo.lugares})
               </span>
             </h3>
             {viagem.passageiros.length === 0 ? (
-              <p className="mt-1 text-asfalto-suave">Sem passageiros.</p>
+              <p className="mt-1 text-grafite-suave">Sem passageiros.</p>
             ) : (
               <ul className="mt-2 divide-y divide-linha rounded-lg border border-linha">
                 {viagem.passageiros.map((passageiro) => (
                   <li key={passageiro.id} className="flex flex-wrap items-baseline justify-between gap-x-3 px-3 py-2">
                     <span className="font-semibold">{passageiro.nome}</span>
-                    <span className="flex flex-wrap gap-x-3 text-sm text-asfalto-suave">
+                    <span className="flex flex-wrap gap-x-3 text-sm text-grafite-suave">
                       {passageiro.documento && <span>Doc. {passageiro.documento}</span>}
                       {passageiro.telefone && <span>{passageiro.telefone}</span>}
                     </span>
@@ -186,29 +187,29 @@ function DetalheViagem({ viagem }: { viagem: Viagem }) {
             <h2 className="text-xl font-bold">Percurso</h2>
             <ol className="mt-3 grid gap-2">
               <li>
-                <span className="text-sm text-asfalto-suave">Sai de</span>
+                <span className="text-sm text-grafite-suave">Sai de</span>
                 <p className="font-semibold">{viagem.origem.endereco}</p>
               </li>
               {viagem.destinos.map((destino, indice) => (
                 <li key={`${destino.endereco}-${indice}`}>
-                  <span className="text-sm text-asfalto-suave">Destino {indice + 1}</span>
+                  <span className="text-sm text-grafite-suave">Destino {indice + 1}</span>
                   <p className="font-semibold">{destino.endereco}</p>
                 </li>
               ))}
               {viagem.retornaAOrigem && (
                 <li>
-                  <span className="text-sm text-asfalto-suave">Volta para</span>
+                  <span className="text-sm text-grafite-suave">Volta para</span>
                   <p className="font-semibold">{viagem.origem.endereco}</p>
                 </li>
               )}
             </ol>
-            <p className="mt-3 text-sm text-asfalto-suave">
+            <p className="mt-3 text-sm text-grafite-suave">
               {formatarKm(viagem.distanciaKm)}
               {viagem.modoDistancia === 'MANUAL' ? ', informados à mão' : ', calculados pelo mapa'}
               {viagem.duracaoMinutos ? `, cerca de ${formatarDuracao(viagem.duracaoMinutos)} ao volante` : ''}.
             </p>
             {viagem.observacao && (
-              <p className="mt-3 rounded-lg bg-faixa-clara px-3 py-2 text-sm">
+              <p className="mt-3 rounded-lg bg-alerta-clara px-3 py-2 text-sm">
                 <span className="font-semibold">Observação:</span> {viagem.observacao}
               </p>
             )}

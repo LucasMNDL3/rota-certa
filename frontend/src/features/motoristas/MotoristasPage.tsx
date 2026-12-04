@@ -44,7 +44,7 @@ export function MotoristasPage() {
         descricao="CNH, afastamentos e como cada motorista está hoje."
         acoes={
           !novo && (
-            <Botao variante="secundario" icone={<Plus className="size-4" aria-hidden="true" />} onClick={() => setNovo(true)}>
+            <Botao icone={<Plus className="size-4" aria-hidden="true" />} onClick={() => setNovo(true)}>
               Cadastrar
             </Botao>
           )
@@ -63,12 +63,12 @@ export function MotoristasPage() {
         </Superficie>
       )}
 
-      <label className="mt-5 flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm font-semibold text-asfalto-suave">
+      <label className="mt-5 flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm font-semibold text-grafite-suave">
         <input
           type="checkbox"
           checked={mostrarInativos}
           onChange={(evento) => setMostrarInativos(evento.target.checked)}
-          className="size-5 accent-placa"
+          className="size-5 accent-marca"
         />
         Mostrar desativados
       </label>
@@ -109,27 +109,27 @@ function CartaoMotorista({ motorista, hoje, situacao }: { motorista: Motorista; 
   return (
     <Link
       to={`/motoristas/${motorista.id}`}
-      className={`flex h-full items-start gap-3 rounded-xl border border-linha bg-white p-4 hover:border-asfalto-suave ${motorista.ativo ? '' : 'opacity-70'}`}
+      className={`flex h-full items-start gap-3 rounded-xl border border-linha bg-white p-4 hover:border-grafite-suave ${motorista.ativo ? '' : 'opacity-70'}`}
     >
       <div className="min-w-0 flex-1">
         <p className="truncate text-lg font-bold">{motorista.nome}</p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           <Selo>CNH {motorista.categoriaCnh}</Selo>
-          {vencida && <Selo tom="prejuizo">CNH vencida em {formatarDiaMes(motorista.validadeCnh)}</Selo>}
-          {venceLogo && <Selo tom="faixa">CNH vence em {formatarDiaMes(motorista.validadeCnh)}</Selo>}
-          {!motorista.ativo && <Selo tom="prejuizo">Desativado</Selo>}
+          {vencida && <Selo tom="perigo">CNH vencida em {formatarDiaMes(motorista.validadeCnh)}</Selo>}
+          {venceLogo && <Selo tom="alerta">CNH vence em {formatarDiaMes(motorista.validadeCnh)}</Selo>}
+          {!motorista.ativo && <Selo tom="perigo">Desativado</Selo>}
         </div>
         <p className="mt-3 text-sm">
           {situacao.tipo === 'livre' ? (
-            <span className="text-asfalto-suave">Livre hoje</span>
+            <span className="text-grafite-suave">Livre hoje</span>
           ) : (
-            <span className={situacao.tipo === 'afastado' ? 'font-semibold text-prejuizo' : 'font-semibold text-placa-escura'}>
+            <span className={situacao.tipo === 'afastado' ? 'font-semibold text-perigo' : 'font-semibold text-marca-texto'}>
               {situacao.texto}
             </span>
           )}
         </p>
       </div>
-      <ChevronRight className="mt-1 size-5 shrink-0 text-asfalto-suave" aria-hidden="true" />
+      <ChevronRight className="mt-1 size-5 shrink-0 text-grafite-suave" aria-hidden="true" />
     </Link>
   )
 }

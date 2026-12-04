@@ -69,7 +69,6 @@ export function VeiculosPage() {
         acoes={
           !edicao && (
             <Botao
-              variante="secundario"
               icone={<Plus className="size-4" aria-hidden="true" />}
               onClick={() => setEdicao({ modo: 'novo' })}
             >
@@ -85,7 +84,7 @@ export function VeiculosPage() {
             {edicao.modo === 'novo' ? 'Novo veículo' : `Editar ${edicao.veiculo.prefixo}`}
           </p>
           {edicao.modo === 'editar' && (
-            <p className="-mt-2 mb-4 text-sm text-asfalto-suave">
+            <p className="-mt-2 mb-4 text-sm text-grafite-suave">
               Mudar o consumo vale para as próximas viagens. As já salvas mantêm o custo calculado na hora.
             </p>
           )}
@@ -104,12 +103,12 @@ export function VeiculosPage() {
         </Superficie>
       )}
 
-      <label className="mt-5 flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm font-semibold text-asfalto-suave">
+      <label className="mt-5 flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm font-semibold text-grafite-suave">
         <input
           type="checkbox"
           checked={mostrarInativos}
           onChange={(evento) => setMostrarInativos(evento.target.checked)}
-          className="size-5 accent-placa"
+          className="size-5 accent-marca"
         />
         Mostrar desativados
       </label>
@@ -168,13 +167,13 @@ function CartaoVeiculo({
   return (
     <Superficie className={`flex h-full flex-col p-4 ${veiculo.ativo ? '' : 'opacity-70'}`}>
       <div className="flex items-start gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-concreto">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-fundo">
           <Icone className="size-6" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-lg font-extrabold tracking-tight">{veiculo.prefixo}</p>
-          <p className="truncate text-sm text-asfalto-suave">{descricao}</p>
-          {!veiculo.ativo && <p className="text-sm font-semibold text-prejuizo">Desativado</p>}
+          <p className="truncate text-lg font-bold tracking-tight [font-stretch:112.5%]">{veiculo.prefixo}</p>
+          <p className="truncate text-sm text-grafite-suave">{descricao}</p>
+          {!veiculo.ativo && <p className="mt-1"><Selo tom="perigo">Desativado</Selo></p>}
         </div>
         {veiculo.placa && <PlacaMercosul placa={veiculo.placa} />}
       </div>
@@ -187,14 +186,14 @@ function CartaoVeiculo({
       <dl className="mt-4 grid gap-1">
         {consumos.map(([combustivel, valor]) => (
           <div key={combustivel} className="flex justify-between gap-3 text-sm">
-            <dt className="text-asfalto-suave">{NOMES_COMBUSTIVEL[combustivel]}</dt>
+            <dt className="text-grafite-suave">{NOMES_COMBUSTIVEL[combustivel]}</dt>
             <dd className="font-semibold">
               {formatarConsumo(valor)} {UNIDADE_CONSUMO[combustivel]}
             </dd>
           </div>
         ))}
         <div className="mt-1 flex justify-between gap-3 border-t border-linha pt-2 text-sm">
-          <dt className="text-asfalto-suave">
+          <dt className="text-grafite-suave">
             Desgaste médio
             <span className="block text-xs">pneus, manutenção e desvalorização</span>
           </dt>

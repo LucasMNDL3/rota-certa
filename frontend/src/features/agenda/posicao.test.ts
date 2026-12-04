@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { DIA_MS, colunaClicada, intervaloDoAfastamento, posicaoNaSemana, posicaoNoIntervalo } from './posicao'
+import { DIA_MS, colunaClicada, distribuirNaSemana, intervaloDoAfastamento, posicaoNaSemana, posicaoNoIntervalo } from './posicao'
+import { inicioDoDia } from '../../lib/datas'
 
 const ms = (iso: string) => new Date(iso).getTime()
 // Semana de segunda 07/12/2026 a domingo 13/12/2026 (Brasília)
@@ -50,5 +51,52 @@ describe('posição na linha do tempo da semana', () => {
     expect(colunaClicada(250, 700, 7)).toBe(2)
     expect(colunaClicada(700, 700, 7)).toBe(6)
     expect(colunaClicada(479, 960, 24)).toBe(11)
+  })
+})
+
+describe('blocos da semana em dias inteiros', () => {
+  const segundaMs = inicioDoDia(SEGUNDA)
+  const item = (id: string, inicio: string, fim: string) => ({ id, inicioMs: ms(inicio), fimMs: ms(fim) })
+
+  it('o mesmo carro de manhã e à tarde fica em duas faixas no mesmo dia', () => {
+    const { blocos, faixas } = distribuirNaSemana(
+      [item('tarde', '2026-12-11T12:00:00-03:00', '2026-12-11T16:00:00-03:00'), item('manha', '2026-12-11T08:00:00-03:00', '2026-12-11T12:00:00-03:00')],
+      segundaMs,
+    )
+
+    expect(faixas).toBe(2)
+    expect(blocos.find((b) => b.id === 'manha')).toMatchObject({ primeiroDia: 4, ultimoDia: 4, faixa: 0 })
+    expect(blocos.find((b) => b.id === 'tarde')).toMatchObject({ primeiroDia: 4, ultimoDia: 4, faixa: 1 })
+  })
+
+  it('viagem de dois dias ocupa os dois, e a do dia seguinte volta para a primeira faixa', () => {
+    const { blocos, faixas } = distribuirNaSemana(
+      [item('longa', '2026-12-08T05:00:00-03:00', '2026-12-09T20:00:00-03:00'), item('depois', '2026-12-10T07:00:00-03:00', '2026-12-10T12:00:00-03:00')],
+      segundaMs,
+    )
+
+    expect(faixas).toBe(1)
+    expect(blocos[0]).toMatchObject({ id: 'longa', primeiroDia: 1, ultimoDia: 2, faixa: 0 })
+    expect(blocos[1]).toMatchObject({ id: 'depois', primeiroDia: 3, faixa: 0 })
+  })
+
+  it('corta nas bordas da semana e avisa que continua', () => {
+    const { blocos } = distribuirNaSemana([item('ferias', '2026-12-02T00:00:00-03:00', '2026-12-16T00:00:00-03:00')], segundaMs)
+
+    expect(blocos[0]).toMatchObject({ primeiroDia: 0, ultimoDia: 6, continuaAntes: true, continuaDepois: true })
+  })
+
+  it('voltar à meia-noite não ocupa o dia seguinte, e o que está fora da semana some', () => {
+    const { blocos } = distribuirNaSemana(
+      [item('ate-meia-noite', '2026-12-07T18:00:00-03:00', '2026-12-08T00:00:00-03:00'), item('fora', '2026-12-14T08:00:00-03:00', '2026-12-14T10:00:00-03:00')],
+      segundaMs,
+    )
+
+    expect(blocos).toHaveLength(1)
+    expect(blocos[0]).toMatchObject({ primeiroDia: 0, ultimoDia: 0 })
+  })
+
+  it('linha sem nada ainda tem uma faixa', () => {
+    expect(distribuirNaSemana([], segundaMs)).toEqual({ blocos: [], faixas: 1 })
   })
 })

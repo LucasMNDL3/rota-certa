@@ -66,9 +66,9 @@ export function CampoEndereco({ rotulo, valor, aoMudar, erro, placeholder }: Pro
         {rotulo}
       </label>
       <div
-        className={`flex min-h-12 items-center rounded-lg border bg-white focus-within:border-placa focus-within:ring-2 focus-within:ring-placa/20 ${erro ? 'border-prejuizo' : 'border-linha'}`}
+        className={`flex min-h-12 items-center rounded-lg border bg-white focus-within:border-marca focus-within:ring-3 focus-within:ring-marca/20 ${erro ? 'border-perigo' : 'border-linha'}`}
       >
-        <MapPin className="ml-3 size-5 shrink-0 text-asfalto-suave" aria-hidden="true" />
+        <MapPin className="ml-3 size-5 shrink-0 text-grafite-suave" aria-hidden="true" />
         <input
           id={id}
           type="text"
@@ -89,10 +89,10 @@ export function CampoEndereco({ rotulo, valor, aoMudar, erro, placeholder }: Pro
           onFocus={() => setAberto(true)}
           onBlur={() => setAberto(false)}
           onKeyDown={navegarComTeclado}
-          className="h-12 w-full min-w-0 bg-transparent px-2.5 text-base outline-none placeholder:text-asfalto-suave/60"
+          className="h-12 w-full min-w-0 bg-transparent px-2.5 text-base outline-none placeholder:text-grafite-suave/60"
         />
       </div>
-      {erro && <p className="mt-1.5 text-sm text-prejuizo">{erro}</p>}
+      {erro && <p className="mt-1.5 text-sm text-perigo">{erro}</p>}
 
       <ul
         id={idLista}
@@ -111,7 +111,7 @@ export function CampoEndereco({ rotulo, valor, aoMudar, erro, placeholder }: Pro
             onMouseDown={(evento) => evento.preventDefault()}
             onClick={() => escolher(sugestao)}
             className={`cursor-pointer border-b border-linha px-3 py-3 text-sm last:border-b-0 ${
-              indice === ativo ? 'bg-placa-clara' : 'hover:bg-concreto'
+              indice === ativo ? 'bg-marca-clara' : 'hover:bg-fundo'
             }`}
           >
             {sugestao.endereco}

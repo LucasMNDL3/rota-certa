@@ -40,7 +40,7 @@ export function RelatoriosPage() {
       </div>
       {escolha === 'personalizado' && <FormIntervalo inicial={personalizado} aoAplicar={setPersonalizado} />}
 
-      <p className="mt-4 text-sm text-asfalto-suave">
+      <p className="mt-4 text-sm text-grafite-suave">
         De {formatarDiaMes(intervalo.de)} a {formatarDiaMes(intervalo.ate)}
       </p>
 
@@ -138,12 +138,12 @@ function Totais({ resumo }: { resumo: ResumoDeCustos }) {
   ]
   return (
     <Superficie className="p-4">
-      <p className="text-sm text-asfalto-suave">Custo das viagens</p>
-      <p className="text-4xl font-extrabold tracking-tight">{formatarMoeda(resumo.total)}</p>
+      <p className="text-sm text-grafite-suave">Custo das viagens</p>
+      <p className="text-4xl font-bold tracking-tight [font-stretch:112.5%]">{formatarMoeda(resumo.total)}</p>
       <dl className="mt-4 grid gap-2.5 border-t border-linha pt-3">
         {linhas.map(([rotulo, valor]) => (
           <div key={rotulo} className="flex items-baseline justify-between gap-3">
-            <dt className="text-asfalto-suave">{rotulo}</dt>
+            <dt className="text-grafite-suave">{rotulo}</dt>
             <dd className="font-semibold">{valor}</dd>
           </div>
         ))}
@@ -175,11 +175,11 @@ function ParaOndeFoi({ resumo }: { resumo: ResumoDeCustos }) {
               <span className="font-semibold">{nome}</span>
               <span>
                 {formatarMoeda(valor)}
-                <span className="ml-2 text-asfalto-suave">{Math.round((valor / resumo.total) * 100)}%</span>
+                <span className="ml-2 text-grafite-suave">{Math.round((valor / resumo.total) * 100)}%</span>
               </span>
             </div>
-            <div className="mt-1.5 h-2.5 rounded-full bg-concreto" aria-hidden="true">
-              <div className="h-full rounded-full bg-asfalto-suave" style={{ width: `${Math.max((valor / maior) * 100, 2)}%` }} />
+            <div className="mt-1.5 h-2.5 rounded-full bg-fundo" aria-hidden="true">
+              <div className="h-full rounded-full bg-grafite-suave" style={{ width: `${Math.max((valor / maior) * 100, 2)}%` }} />
             </div>
           </li>
         ))}
@@ -203,7 +203,7 @@ function Tabela({
       <Superficie className="mt-3 overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-linha text-left text-asfalto-suave">
+            <tr className="border-b border-linha text-left text-grafite-suave">
               <th scope="col" className="px-3 py-2 font-semibold">
                 {rotuloLinha}
               </th>

@@ -56,7 +56,7 @@ export function PassageirosPage() {
         descricao="Pessoas transportadas. Cadastradas uma vez, escolhidas em cada viagem."
         acoes={
           !edicao && (
-            <Botao variante="secundario" icone={<Plus className="size-4" aria-hidden="true" />} onClick={() => setEdicao({ modo: 'novo' })}>
+            <Botao icone={<Plus className="size-4" aria-hidden="true" />} onClick={() => setEdicao({ modo: 'novo' })}>
               Cadastrar
             </Botao>
           )
@@ -82,23 +82,23 @@ export function PassageirosPage() {
       )}
 
       <div className="mt-5 flex flex-wrap items-center gap-4">
-        <label className="flex min-h-12 w-full max-w-sm items-center rounded-lg border border-linha bg-white focus-within:border-placa focus-within:ring-2 focus-within:ring-placa/20">
-          <Search className="ml-3 size-5 shrink-0 text-asfalto-suave" aria-hidden="true" />
+        <label className="flex min-h-12 w-full max-w-sm items-center rounded-lg border border-linha bg-white focus-within:border-marca focus-within:ring-3 focus-within:ring-marca/20">
+          <Search className="ml-3 size-5 shrink-0 text-grafite-suave" aria-hidden="true" />
           <span className="sr-only">Buscar passageiro</span>
           <input
             type="search"
             value={busca}
             onChange={(evento) => setBusca(evento.target.value)}
             placeholder="Buscar por nome ou documento"
-            className="h-12 w-full min-w-0 bg-transparent px-2.5 text-base outline-none placeholder:text-asfalto-suave/60"
+            className="h-12 w-full min-w-0 bg-transparent px-2.5 text-base outline-none placeholder:text-grafite-suave/60"
           />
         </label>
-        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-asfalto-suave">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-grafite-suave">
           <input
             type="checkbox"
             checked={mostrarInativos}
             onChange={(evento) => setMostrarInativos(evento.target.checked)}
-            className="size-5 accent-placa"
+            className="size-5 accent-marca"
           />
           Mostrar desativados
         </label>
@@ -121,7 +121,7 @@ export function PassageirosPage() {
           </div>
         )
       ) : filtrados.length === 0 ? (
-        <p className="mt-6 text-asfalto-suave">Ninguém encontrado para "{busca}".</p>
+        <p className="mt-6 text-grafite-suave">Ninguém encontrado para "{busca}".</p>
       ) : (
         <Superficie className="mt-4 overflow-hidden">
           <ul className="divide-y divide-linha">
@@ -129,13 +129,13 @@ export function PassageirosPage() {
               <li key={passageiro.id} className={`flex flex-wrap items-center gap-3 px-4 py-3 ${passageiro.ativo ? '' : 'opacity-70'}`}>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{passageiro.nome}</p>
-                  <p className="flex flex-wrap gap-x-3 text-sm text-asfalto-suave">
+                  <p className="flex flex-wrap gap-x-3 text-sm text-grafite-suave">
                     {passageiro.documento && <span>Doc. {passageiro.documento}</span>}
                     {passageiro.telefone && <span>{passageiro.telefone}</span>}
                     {!passageiro.documento && !passageiro.telefone && <span>Sem documento e telefone</span>}
                   </p>
                 </div>
-                {!passageiro.ativo && <Selo tom="prejuizo">Desativado</Selo>}
+                {!passageiro.ativo && <Selo tom="perigo">Desativado</Selo>}
                 <div className="flex gap-1">
                   <Botao variante="discreto" className="min-h-10 px-3" onClick={() => setEdicao({ modo: 'editar', passageiro })}>
                     Editar

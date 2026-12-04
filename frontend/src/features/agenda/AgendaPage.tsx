@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router'
 import { mensagemDeErro } from '../../api/cliente'
 import { api, chaves } from '../../api/endpoints'
 import { Aviso, Botao, CabecalhoDePagina, Carregando, Opcoes, Vazio } from '../../components/ui'
+import { estiloBotao } from '../../components/estiloBotao'
 import { diasDaSemana, hojeIso, inicioDaSemana, inicioDoDia, somarDias } from '../../lib/datas'
 import { NOMES_TIPO_VEICULO, formatarDataCurta, formatarDataLonga } from '../../lib/formatar'
 import { LinhaDoTempo, type ColunaDaAgenda } from './LinhaDoTempo'
@@ -45,21 +46,32 @@ export function AgendaPage() {
     queryKey: chaves.afastamentosNoPeriodo(segunda, domingo),
     queryFn: () => api.afastamentos.noPeriodo(segunda, domingo),
   })
-  const veiculos = useQuery({ queryKey: chaves.veiculos(), queryFn: () => api.veiculos.listar() })
-  const motoristas = useQuery({ queryKey: chaves.motoristas(), queryFn: () => api.motoristas.listar() })
+  // Desativados entram só nas semanas em que têm viagem, para o histórico não sumir da agenda
+  const veiculos = useQuery({ queryKey: chaves.veiculos(true), queryFn: () => api.veiculos.listar(true) })
+  const motoristas = useQuery({ queryKey: chaves.motoristas(true), queryFn: () => api.motoristas.listar(true) })
 
   const consultas = [viagens, afastamentos, veiculos, motoristas]
   const falha = consultas.find((consulta) => consulta.isError)
   const carregando = consultas.some((consulta) => consulta.isPending)
 
+  const temViagem = (id: string) =>
+    (viagens.data ?? []).some((viagem) => viagem.veiculo.id === id || viagem.motorista.id === id)
   const linhas =
     agruparPor === 'veiculo'
-      ? (veiculos.data ?? []).map((veiculo) => ({
-          id: veiculo.id,
-          titulo: veiculo.prefixo,
-          detalhe: [NOMES_TIPO_VEICULO[veiculo.tipo], veiculo.modelo].filter(Boolean).join(' '),
-        }))
-      : (motoristas.data ?? []).map((motorista) => ({ id: motorista.id, titulo: motorista.nome, detalhe: `CNH ${motorista.categoriaCnh}` }))
+      ? (veiculos.data ?? [])
+          .filter((veiculo) => veiculo.ativo || temViagem(veiculo.id))
+          .map((veiculo) => ({
+            id: veiculo.id,
+            titulo: veiculo.prefixo,
+            detalhe: `${[NOMES_TIPO_VEICULO[veiculo.tipo], veiculo.modelo].filter(Boolean).join(' ')}${veiculo.ativo ? '' : ' (desativado)'}`,
+          }))
+      : (motoristas.data ?? [])
+          .filter((motorista) => motorista.ativo || temViagem(motorista.id))
+          .map((motorista) => ({
+            id: motorista.id,
+            titulo: motorista.nome,
+            detalhe: `CNH ${motorista.categoriaCnh}${motorista.ativo ? '' : ' (desativado)'}`,
+          }))
 
   const totalViagens = (viagens.data ?? []).filter((viagem) => viagem.situacao !== 'CANCELADA').length
   const parametroLinha = agruparPor === 'veiculo' ? 'veiculoId' : 'motoristaId'
@@ -106,7 +118,7 @@ export function AgendaPage() {
         acoes={
           <Link
             to="/viagens/nova"
-            className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-placa px-5 font-semibold text-white hover:bg-placa-escura"
+            className={estiloBotao('primario')}
           >
             <Plus className="size-4" aria-hidden="true" />
             Nova viagem
@@ -168,7 +180,7 @@ export function AgendaPage() {
             titulo={agruparPor === 'veiculo' ? 'Nenhum veículo na frota' : 'Nenhum motorista cadastrado'}
             texto="Cadastre veículos e motoristas para montar a agenda."
             acao={
-              <Link to={agruparPor === 'veiculo' ? '/veiculos?novo=1' : '/motoristas'} className="font-semibold text-placa underline">
+              <Link to={agruparPor === 'veiculo' ? '/veiculos?novo=1' : '/motoristas'} className="font-semibold text-marca-texto underline underline-offset-2">
                 {agruparPor === 'veiculo' ? 'Cadastrar veículo' : 'Cadastrar motorista'}
               </Link>
             }
@@ -177,6 +189,7 @@ export function AgendaPage() {
           <>
             <div className="hidden md:block">
               <LinhaDoTempo
+                modo={escala}
                 colunas={colunas}
                 comecoMs={inicioDoDia(escala === 'semana' ? segunda : dia)}
                 duracaoMs={escala === 'semana' ? SEMANA_MS : DIA_MS}
@@ -186,11 +199,11 @@ export function AgendaPage() {
                 afastamentos={afastamentos.data!}
                 aoClicarVazio={agendarEm}
               />
-              <p className="mt-2 text-sm text-asfalto-suave">
+              <p className="mt-3 text-sm text-grafite-suave">
                 {escala === 'semana'
                   ? 'Clique no nome do dia para ver os horários, ou num espaço livre para agendar naquele dia.'
                   : 'Clique num espaço livre para agendar naquele horário.'}{' '}
-                Listras amarelas e pretas: motorista afastado.
+                Hachurado: motorista afastado.
               </p>
             </div>
             <div className="md:hidden">

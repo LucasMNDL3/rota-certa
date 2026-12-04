@@ -322,11 +322,11 @@ function FormularioViagem({ viagem, veiculos, motoristas, passageiros, mapaSimul
 
   return (
     <div>
-      <Link to={voltar} className="inline-flex min-h-11 items-center gap-1 font-semibold text-asfalto-suave hover:text-asfalto">
+      <Link to={voltar} className="inline-flex min-h-11 items-center gap-1 font-semibold text-grafite-suave hover:text-grafite">
         <ChevronLeft className="size-5" aria-hidden="true" />
         {viagem ? 'Voltar para a viagem' : 'Agenda'}
       </Link>
-      <h1 className="mt-2 text-3xl font-extrabold tracking-tight">{viagem ? 'Editar viagem' : 'Nova viagem'}</h1>
+      <h1 className="mt-2 text-[1.75rem] font-bold leading-tight tracking-tight sm:text-[2rem]">{viagem ? 'Editar viagem' : 'Nova viagem'}</h1>
 
       <form
         noValidate
@@ -354,7 +354,7 @@ function FormularioViagem({ viagem, veiculos, motoristas, passageiros, mapaSimul
               </div>
             </div>
             {duracao !== null && (
-              <p className="text-sm text-asfalto-suave">
+              <p className="text-sm text-grafite-suave">
                 Fora da garagem por {formatarDuracao(duracao)}. Veículo, motorista e passageiros ficam reservados nesse
                 horário.
               </p>
@@ -364,7 +364,7 @@ function FormularioViagem({ viagem, veiculos, motoristas, passageiros, mapaSimul
           <Superficie className="grid gap-5 p-4 sm:p-5">
             <div>
               <h2 className="text-lg font-bold">Quem vai</h2>
-              <p className="text-sm text-asfalto-suave">
+              <p className="text-sm text-grafite-suave">
                 {periodo
                   ? disponibilidade.isFetching
                     ? 'Conferindo a agenda…'
@@ -386,7 +386,7 @@ function FormularioViagem({ viagem, veiculos, motoristas, passageiros, mapaSimul
                     <Vazio
                       titulo="Nenhum veículo ativo"
                       texto="Cadastre a frota antes de agendar viagens."
-                      acao={<Link to="/veiculos?novo=1" className="font-semibold text-placa underline">Cadastrar veículo</Link>}
+                      acao={<Link to="/veiculos?novo=1" className="font-semibold text-marca-texto underline underline-offset-2">Cadastrar veículo</Link>}
                     />
                   }
                 />
@@ -406,7 +406,7 @@ function FormularioViagem({ viagem, veiculos, motoristas, passageiros, mapaSimul
                     <Vazio
                       titulo="Nenhum motorista ativo"
                       texto="Cadastre os motoristas com a CNH para escalá-los."
-                      acao={<Link to="/motoristas" className="font-semibold text-placa underline">Cadastrar motorista</Link>}
+                      acao={<Link to="/motoristas" className="font-semibold text-marca-texto underline underline-offset-2">Cadastrar motorista</Link>}
                     />
                   }
                 />
@@ -454,7 +454,7 @@ function FormularioViagem({ viagem, veiculos, motoristas, passageiros, mapaSimul
               )}
             />
             <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 font-semibold">
-              <input type="checkbox" className="size-5 accent-placa" {...register('retornaAOrigem')} />
+              <input type="checkbox" className="size-5 accent-marca" {...register('retornaAOrigem')} />
               Volta ao local de saída
             </label>
             <Controller
@@ -511,7 +511,7 @@ function FormularioViagem({ viagem, veiculos, motoristas, passageiros, mapaSimul
                 />
               </div>
             ) : (
-              <p className="text-sm text-asfalto-suave">Escolha o veículo para ver os combustíveis que ele aceita.</p>
+              <p className="text-sm text-grafite-suave">Escolha o veículo para ver os combustíveis que ele aceita.</p>
             )}
             <Campo
               rotulo="Observação"
@@ -533,7 +533,7 @@ function FormularioViagem({ viagem, veiculos, motoristas, passageiros, mapaSimul
             </>
           ) : (
             <>
-              <Superficie className="p-4 text-sm text-asfalto-suave">
+              <Superficie className="p-4 text-sm text-grafite-suave">
                 Calcule para ver a distância e o custo de combustível e desgaste antes de salvar. A agenda é conferida de
                 novo na gravação.
               </Superficie>

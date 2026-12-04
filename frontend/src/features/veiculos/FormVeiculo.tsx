@@ -168,7 +168,7 @@ export function FormVeiculo({ veiculo, enviando, aoEnviar, aoCancelar }: Props) 
               aoMudar={(valor) => setValue('categoriaCnh', valor, { shouldDirty: true, shouldValidate: true })}
               erro={errors.categoriaCnh?.message}
             />
-            <p className="mt-1.5 text-sm text-asfalto-suave">
+            <p className="mt-1.5 text-sm text-grafite-suave">
               B: até 3.500 kg e 8 passageiros. C: carga acima de 3.500 kg. D: mais de 8 passageiros. E: com reboque.
             </p>
           </div>
@@ -177,7 +177,7 @@ export function FormVeiculo({ veiculo, enviando, aoEnviar, aoCancelar }: Props) 
 
       <fieldset>
         <legend className="font-semibold">Consumo médio</legend>
-        <p className="mt-0.5 text-sm text-asfalto-suave">
+        <p className="mt-0.5 text-sm text-grafite-suave">
           Preencha só os combustíveis que o veículo usa. Flex: gasolina e etanol.
         </p>
         <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
