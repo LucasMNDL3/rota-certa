@@ -1,4 +1,4 @@
-import type { Problema, Sessao } from '../types/api'
+import type { Choque, Problema, Sessao } from '../types/api'
 
 const CHAVE_SESSAO = 'rotacerta.sessao'
 const BASE_URL = `${import.meta.env.VITE_API_URL ?? ''}/api`
@@ -7,12 +7,15 @@ const BASE_URL = `${import.meta.env.VITE_API_URL ?? ''}/api`
 export class ErroApi extends Error {
   readonly status: number
   readonly erros: Record<string, string>
+  /** Choques de horário, quando a agenda recusa uma viagem (409) */
+  readonly choques: Choque[]
 
-  constructor(status: number, mensagem: string, erros: Record<string, string> = {}) {
+  constructor(status: number, mensagem: string, erros: Record<string, string> = {}, choques: Choque[] = []) {
     super(mensagem)
     this.name = 'ErroApi'
     this.status = status
     this.erros = erros
+    this.choques = choques
   }
 }
 
@@ -28,7 +31,8 @@ export function lerSessao(): Sessao | null {
     const salva = localStorage.getItem(CHAVE_SESSAO)
     if (!salva) return null
     const sessao = JSON.parse(salva) as Sessao
-    if (new Date(sessao.expiraEm).getTime() <= Date.now()) {
+    // Sessões da versão 0.x (entregadores) não têm administrador e não valem mais
+    if (!sessao.administrador || new Date(sessao.expiraEm).getTime() <= Date.now()) {
       localStorage.removeItem(CHAVE_SESSAO)
       return null
     }
@@ -83,6 +87,7 @@ export async function requisitar<T>(caminho: string, metodo: Metodo = 'GET', cor
       resposta.status,
       problema.detail ?? MENSAGENS_PADRAO[resposta.status] ?? 'Algo deu errado. Tente de novo.',
       problema.erros ?? {},
+      problema.choques ?? [],
     )
   }
 

@@ -1,4 +1,4 @@
-import type { CategoriaDespesa, TipoCombustivel, TipoVeiculo } from '../types/api'
+import type { CategoriaDespesa, SituacaoViagem, TipoAfastamento, TipoCombustivel, TipoVeiculo } from '../types/api'
 
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const umaCasa = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -71,19 +71,73 @@ export const UNIDADE_CONSUMO: Record<TipoCombustivel, string> = {
 }
 
 export const NOMES_TIPO_VEICULO: Record<TipoVeiculo, string> = {
-  MOTO: 'Moto',
   CARRO: 'Carro',
+  CAMINHONETE: 'Caminhonete',
+  VAN: 'Van',
+  CAMINHAO: 'Caminhão',
+  GUINCHO: 'Guincho',
 }
 
 export const NOMES_CATEGORIA: Record<CategoriaDespesa, string> = {
   ALIMENTACAO: 'Alimentação',
-  MANUTENCAO: 'Manutenção',
+  HOSPEDAGEM: 'Hospedagem',
   PEDAGIO: 'Pedágio',
   ESTACIONAMENTO: 'Estacionamento',
+  MANUTENCAO: 'Manutenção',
   LAVAGEM: 'Lavagem',
-  CELULAR_INTERNET: 'Celular e internet',
   OUTROS: 'Outros',
 }
+
+export const NOMES_AFASTAMENTO: Record<TipoAfastamento, string> = {
+  FERIAS: 'Férias',
+  ATESTADO: 'Atestado',
+  FOLGA: 'Folga',
+  LICENCA: 'Licença',
+  OUTRO: 'Outro motivo',
+}
+
+export const NOMES_SITUACAO: Record<SituacaoViagem, string> = {
+  AGENDADA: 'Agendada',
+  EM_ANDAMENTO: 'Em andamento',
+  CONCLUIDA: 'Concluída',
+  CANCELADA: 'Cancelada',
+}
+
+/* ---------- Horários (instantes UTC exibidos no fuso de Brasília) ---------- */
+
+const FUSO = 'America/Sao_Paulo'
+const hora = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: FUSO })
+const diaMesFuso = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', timeZone: FUSO })
+const diaSemanaFuso = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', timeZone: FUSO })
+
+export const formatarHora = (instante: string) => hora.format(new Date(instante))
+
+/** "Qua 10/12, 07:00" */
+export function formatarDataHora(instante: string): string {
+  const data = new Date(instante)
+  const semana = primeiraMaiuscula(diaSemanaFuso.format(data).replace('.', ''))
+  return `${semana} ${diaMesFuso.format(data)}, ${hora.format(data)}`
+}
+
+/** "10/12, 07:00 às 18:00" no mesmo dia; "10/12 07:00 a 12/12 18:00" quando passa de um dia. */
+export function formatarPeriodo(saida: string, retorno: string): string {
+  const inicio = new Date(saida)
+  const fim = new Date(retorno)
+  const diaInicio = diaMesFuso.format(inicio)
+  const diaFim = diaMesFuso.format(fim)
+  if (diaInicio === diaFim) return `${diaInicio}, ${hora.format(inicio)} às ${hora.format(fim)}`
+  return `${diaInicio} ${hora.format(inicio)} a ${diaFim} ${hora.format(fim)}`
+}
+
+/** "Anápolis, GO, Brasil (simulado)" → "Anápolis" */
+export function nomeCurto(endereco: string): string {
+  const semMarcador = endereco.replace(/\s*\(simulado\)$/, '')
+  return semMarcador.split(',')[0].trim()
+}
+
+/** "Anápolis, Pirenópolis" */
+export const descreverDestinos = (destinos: { endereco: string }[]) =>
+  destinos.map((destino) => nomeCurto(destino.endereco)).join(', ')
 
 /** "Rua 10, 250, Setor Oeste, Goiânia, GO, Brasil" → "Rua 10, 250" */
 export function enderecoCurto(endereco: string | null | undefined): string | null {

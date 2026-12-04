@@ -5,10 +5,21 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Instant;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 
 class AutenticacaoIT extends IntegracaoBase {
+
+    @Autowired
+    private JwtEncoder jwtEncoder;
 
     @Test
     void administradorDoEnvEntraEAcessaAConta() throws Exception {
@@ -46,6 +57,20 @@ class AutenticacaoIT extends IntegracaoBase {
     void rotaProtegidaSemTokenOuComTokenInvalidoRetorna401() throws Exception {
         mvc.perform(get("/api/viagens?de=2030-01-01&ate=2030-01-07")).andExpect(status().isUnauthorized());
         mvc.perform(autenticado(get("/api/veiculos"), "token-invalido")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void tokenSemPapelDeAdministradorComoOsDaVersaoDeEntregadoresEhRecusado() throws Exception {
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer("rotacerta")
+                .subject(UUID.randomUUID().toString())
+                .issuedAt(Instant.now())
+                .expiresAt(Instant.now().plusSeconds(3600))
+                .build();
+        String tokenAntigo = jwtEncoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(),
+                claims)).getTokenValue();
+
+        mvc.perform(autenticado(get("/api/veiculos"), tokenAntigo)).andExpect(status().isUnauthorized());
     }
 
     @Test

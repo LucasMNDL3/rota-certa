@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router'
+import { Navigate, useLocation, useNavigate } from 'react-router'
 import { z } from 'zod'
 import { mensagemDeErro } from '../../api/cliente'
 import { api } from '../../api/endpoints'
@@ -17,7 +17,7 @@ const esquema = z.object({
 type ValoresForm = z.infer<typeof esquema>
 
 export function EntrarPage() {
-  const { entregador, entrar } = useAutenticacao()
+  const { administrador, entrar } = useAutenticacao()
   const navigate = useNavigate()
   const local = useLocation()
   const voltarPara = (local.state as { voltarPara?: string } | null)?.voltarPara ?? '/'
@@ -36,10 +36,10 @@ export function EntrarPage() {
     },
   })
 
-  if (entregador) return <Navigate to="/" replace />
+  if (administrador) return <Navigate to="/" replace />
 
   return (
-    <TelaDeAcesso titulo="Entrar" subtitulo="Seus custos de entrega, corrida por corrida.">
+    <TelaDeAcesso titulo="Entrar" subtitulo="Agenda da frota, motoristas e passageiros, sem choque de horário.">
       <form onSubmit={handleSubmit((v) => login.mutate(v))} noValidate className="grid gap-5">
         <Campo rotulo="E-mail" type="email" autoComplete="email" erro={errors.email?.message} {...register('email')} />
         <Campo rotulo="Senha" type="password" autoComplete="current-password" erro={errors.senha?.message} {...register('senha')} />
@@ -48,11 +48,9 @@ export function EntrarPage() {
           Entrar
         </Botao>
       </form>
-      <p className="mt-6 text-asfalto-suave">
-        Primeira vez aqui?{' '}
-        <Link to="/criar-conta" className="font-semibold text-placa underline underline-offset-2">
-          Criar conta
-        </Link>
+      <p className="mt-6 text-sm text-asfalto-suave">
+        Acesso só do administrador. O e-mail e a senha ficam no arquivo <code>.env</code> do servidor
+        (<code>ADMIN_EMAIL</code> e <code>ADMIN_SENHA</code>).
       </p>
     </TelaDeAcesso>
   )

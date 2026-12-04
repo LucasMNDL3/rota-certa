@@ -37,6 +37,7 @@ public class GeradorDeTokenJwt implements GeradorDeToken {
                 .issuedAt(agora)
                 .expiresAt(expiraEm)
                 .claim("nome", administrador.nome())
+                .claim(ConfiguracaoSeguranca.CLAIM_PAPEL, ConfiguracaoSeguranca.PAPEL_ADMINISTRADOR)
                 .build();
 
         JwsHeader cabecalho = JwsHeader.with(MacAlgorithm.HS256).build();

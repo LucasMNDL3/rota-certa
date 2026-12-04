@@ -1,29 +1,28 @@
-import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { formatarDataCurta, formatarDiaMes, formatarKm, formatarMoeda } from '../../lib/formatar'
-import type { ResumoDia } from '../../types/api'
+import type { ResumoPeriodo } from '../../types/api'
 
-const COR_LUCRO = '#0a6b48'
-const COR_PREJUIZO = '#c2361f'
+const COR_BARRA = '#0a6b48'
 const COR_GRADE = '#e2e6e3'
 const COR_TEXTO = '#4a5056'
 
 interface PontoGrafico {
   data: string
-  lucro: number
-  corridas: number
+  custo: number
+  viagens: number
   km: number
 }
 
 /**
- * Lucro líquido por dia. A polaridade é codificada pela direção da barra (acima ou abaixo de zero)
- * e pela cor; o tooltip e a tabela acessível dizem "lucro" ou "prejuízo" por extenso.
+ * Custo das viagens por dia de saída. Uma série só: uma cor, sem legenda (o título diz o que é).
+ * O tooltip e a tabela acessível trazem o valor exato, as viagens e os km.
  */
-export function GraficoLucroDiario({ dias }: { dias: ResumoDia[] }) {
+export function GraficoCustoDiario({ dias }: { dias: ResumoPeriodo['porDia'] }) {
   const pontos: PontoGrafico[] = dias.map((dia) => ({
     data: dia.data,
-    lucro: dia.resumo.lucroLiquido,
-    corridas: dia.resumo.quantidadeCorridas,
-    km: dia.resumo.distanciaKm,
+    custo: dia.resumo.total,
+    viagens: dia.resumo.viagens,
+    km: dia.resumo.km,
   }))
 
   return (
@@ -37,7 +36,7 @@ export function GraficoLucroDiario({ dias }: { dias: ResumoDia[] }) {
               tickFormatter={formatarDiaMes}
               tick={{ fill: COR_TEXTO, fontSize: 12 }}
               tickLine={false}
-              axisLine={false}
+              axisLine={{ stroke: COR_TEXTO }}
               minTickGap={12}
             />
             <YAxis
@@ -45,27 +44,22 @@ export function GraficoLucroDiario({ dias }: { dias: ResumoDia[] }) {
               tick={{ fill: COR_TEXTO, fontSize: 12 }}
               tickLine={false}
               axisLine={false}
-              width={64}
+              width={72}
             />
-            <ReferenceLine y={0} stroke={COR_TEXTO} strokeWidth={1} />
             <Tooltip cursor={{ fill: 'rgba(34,38,42,0.06)' }} content={<DicaDoDia />} />
-            <Bar dataKey="lucro" maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false}>
-              {pontos.map((ponto) => (
-                <Cell key={ponto.data} fill={ponto.lucro < 0 ? COR_PREJUIZO : COR_LUCRO} />
-              ))}
-            </Bar>
+            <Bar dataKey="custo" fill={COR_BARRA} maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>
       </div>
 
-      <figcaption className="sr-only">Lucro líquido por dia trabalhado no período</figcaption>
+      <figcaption className="sr-only">Custo das viagens por dia de saída no período</figcaption>
       <table className="sr-only">
-        <caption>Lucro líquido por dia</caption>
+        <caption>Custo por dia</caption>
         <thead>
           <tr>
             <th scope="col">Dia</th>
-            <th scope="col">Resultado</th>
-            <th scope="col">Corridas</th>
+            <th scope="col">Custo</th>
+            <th scope="col">Viagens</th>
             <th scope="col">Distância</th>
           </tr>
         </thead>
@@ -73,11 +67,8 @@ export function GraficoLucroDiario({ dias }: { dias: ResumoDia[] }) {
           {pontos.map((ponto) => (
             <tr key={ponto.data}>
               <th scope="row">{formatarDataCurta(ponto.data)}</th>
-              <td>
-                {ponto.lucro < 0 ? 'Prejuízo de ' : 'Lucro de '}
-                {formatarMoeda(Math.abs(ponto.lucro))}
-              </td>
-              <td>{ponto.corridas}</td>
+              <td>{formatarMoeda(ponto.custo)}</td>
+              <td>{ponto.viagens}</td>
               <td>{formatarKm(ponto.km)}</td>
             </tr>
           ))}
@@ -99,10 +90,10 @@ function DicaDoDia({ active, payload }: PropsDica) {
     <div className="rounded-lg border border-linha bg-white px-3 py-2 text-sm shadow-[0_8px_24px_rgba(34,38,42,0.16)]">
       <p className="font-semibold">{formatarDataCurta(ponto.data)}</p>
       <p>
-        {ponto.lucro < 0 ? 'Prejuízo' : 'Lucro'}: <strong>{formatarMoeda(Math.abs(ponto.lucro))}</strong>
+        Custo: <strong>{formatarMoeda(ponto.custo)}</strong>
       </p>
       <p className="text-asfalto-suave">
-        {ponto.corridas} {ponto.corridas === 1 ? 'corrida' : 'corridas'}, {formatarKm(ponto.km)}
+        {ponto.viagens} {ponto.viagens === 1 ? 'viagem' : 'viagens'}, {formatarKm(ponto.km)}
       </p>
     </div>
   )

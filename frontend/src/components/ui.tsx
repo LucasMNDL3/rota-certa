@@ -191,3 +191,36 @@ export function ValorComSinal({ valor, children }: { valor: number; children: Re
   const cor = valor < 0 ? 'text-prejuizo' : valor > 0 ? 'text-placa' : 'text-asfalto'
   return <span className={`font-bold ${cor}`}>{children}</span>
 }
+
+/* ---------- Selo (situação, status) ---------- */
+
+type TomSelo = 'neutro' | 'placa' | 'faixa' | 'prejuizo'
+
+const ESTILOS_SELO: Record<TomSelo, string> = {
+  neutro: 'bg-concreto text-asfalto-suave',
+  placa: 'bg-placa-clara text-placa-escura',
+  faixa: 'bg-faixa-clara text-asfalto',
+  prejuizo: 'bg-prejuizo-claro text-prejuizo',
+}
+
+export function Selo({ tom = 'neutro', children }: { tom?: TomSelo; children: ReactNode }) {
+  return (
+    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold ${ESTILOS_SELO[tom]}`}>
+      {children}
+    </span>
+  )
+}
+
+/* ---------- Cabeçalho de página ---------- */
+
+export function CabecalhoDePagina({ titulo, descricao, acoes }: { titulo: string; descricao?: ReactNode; acoes?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
+        <h1 className="text-3xl font-extrabold tracking-tight">{titulo}</h1>
+        {descricao && <p className="mt-1 text-asfalto-suave">{descricao}</p>}
+      </div>
+      {acoes && <div className="flex flex-wrap gap-2">{acoes}</div>}
+    </div>
+  )
+}
