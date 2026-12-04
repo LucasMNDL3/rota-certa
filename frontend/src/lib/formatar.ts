@@ -119,6 +119,12 @@ export function formatarDataHora(instante: string): string {
   return `${semana} ${diaMesFuso.format(data)}, ${hora.format(data)}`
 }
 
+/** "10/12 07:00": a forma das colunas de saída e retorno, como na planilha. */
+export const formatarDiaHora = (instante: string) => {
+  const data = new Date(instante)
+  return `${diaMesFuso.format(data)} ${hora.format(data)}`
+}
+
 /** "10/12, 07:00 às 18:00" no mesmo dia; "10/12 07:00 a 12/12 18:00" quando passa de um dia. */
 export function formatarPeriodo(saida: string, retorno: string): string {
   const inicio = new Date(saida)

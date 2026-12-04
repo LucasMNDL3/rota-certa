@@ -1,4 +1,4 @@
-import { LoaderCircle } from 'lucide-react'
+import { LoaderCircle, Search, X } from 'lucide-react'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes } from 'react'
 import { useId } from 'react'
 import { estiloBotao, type VarianteBotao } from './estiloBotao'
@@ -44,18 +44,18 @@ export function Campo({ rotulo, erro, dica, prefixo, sufixo, className = '', id,
   const idAjuda = `${idCampo}-ajuda`
   return (
     <div className={className}>
-      <label htmlFor={idCampo} className="mb-1.5 block text-sm font-semibold">
+      <label htmlFor={idCampo} className="mb-1 block text-sm font-semibold">
         {rotulo}
       </label>
       <div
-        className={`flex min-h-11 items-center rounded-lg border bg-white transition-colors focus-within:border-marca focus-within:ring-3 focus-within:ring-marca/20 ${erro ? 'border-perigo' : 'border-linha-forte hover:border-grafite-suave'}`}
+        className={`flex min-h-11 items-center rounded-lg border bg-white transition-colors focus-within:border-marca focus-within:ring-3 focus-within:ring-marca/20 md:min-h-9 ${erro ? 'border-perigo' : 'border-linha-forte hover:border-grafite-suave'}`}
       >
         {prefixo && <span className="pl-3 text-grafite-suave">{prefixo}</span>}
         <input
           id={idCampo}
           aria-invalid={erro ? true : undefined}
           aria-describedby={erro || dica ? idAjuda : undefined}
-          className="h-11 w-full min-w-0 rounded-lg bg-transparent px-3 text-base outline-none placeholder:text-grafite-suave/60"
+          className="h-11 w-full min-w-0 rounded-lg bg-transparent px-3 text-base outline-none placeholder:text-grafite-suave/60 md:h-9 md:text-[0.9375rem]"
           {...resto}
         />
         {sufixo && <span className="pr-3 text-sm text-grafite-suave">{sufixo}</span>}
@@ -82,13 +82,13 @@ export function Selecao({ rotulo, erro, children, className = '', id, ...resto }
   const idCampo = id ?? gerado
   return (
     <div className={className}>
-      <label htmlFor={idCampo} className="mb-1.5 block text-sm font-semibold">
+      <label htmlFor={idCampo} className="mb-1 block text-sm font-semibold">
         {rotulo}
       </label>
       <select
         id={idCampo}
         aria-invalid={erro ? true : undefined}
-        className={`h-11 w-full rounded-lg border bg-white px-3 text-base outline-none transition-colors focus:border-marca focus:ring-3 focus:ring-marca/20 ${erro ? 'border-perigo' : 'border-linha-forte hover:border-grafite-suave'}`}
+        className={`h-11 w-full rounded-lg border bg-white px-3 text-base outline-none transition-colors focus:border-marca focus:ring-3 focus:ring-marca/20 md:h-9 md:text-[0.9375rem] ${erro ? 'border-perigo' : 'border-linha-forte hover:border-grafite-suave'}`}
         {...resto}
       >
         {children}
@@ -113,30 +113,103 @@ interface PropsOpcoes<T extends string> {
 export function Opcoes<T extends string>({ rotulo, opcoes, valor, aoMudar, erro, opcional }: PropsOpcoes<T>) {
   return (
     <fieldset>
-      <legend className="mb-1.5 text-sm font-semibold">{rotulo}</legend>
-      <div className="flex flex-wrap gap-2" role="radiogroup">
-        {opcoes.map((opcao) => {
-          const marcado = opcao.valor === valor
-          return (
-            <button
-              key={opcao.valor}
-              type="button"
-              role="radio"
-              aria-checked={marcado}
-              onClick={() => aoMudar(marcado && opcional ? ('' as T) : opcao.valor)}
-              className={`min-h-10 rounded-full border px-4 text-sm font-semibold transition-colors ${
-                marcado
-                  ? 'border-grafite bg-grafite text-white'
-                  : 'border-linha-forte bg-white text-grafite hover:border-grafite'
-              }`}
-            >
-              {opcao.nome}
-            </button>
-          )
-        })}
-      </div>
+      <legend className="mb-1 text-sm font-semibold">{rotulo}</legend>
+      <Segmentado
+        rotulo={rotulo}
+        opcoes={opcoes}
+        valor={valor}
+        aoMudar={(novo) => aoMudar(novo === valor && opcional ? ('' as T) : novo)}
+      />
       {erro && <p className="mt-1.5 text-sm text-perigo">{erro}</p>}
     </fieldset>
+  )
+}
+
+/* ---------- Controle segmentado (filtros e escolhas curtas) ---------- */
+
+interface PropsSegmentado<T extends string> {
+  /** Nome acessível do grupo */
+  rotulo: string
+  opcoes: { valor: T; nome: ReactNode; contagem?: number }[]
+  valor: T | null | undefined
+  aoMudar: (valor: T) => void
+  className?: string
+}
+
+/**
+ * Botões colados, um só marcado: o filtro "Ativos | Desativados", "Semana | Dia".
+ * A contagem opcional aparece ao lado do nome, como nas abas de uma planilha com totais.
+ */
+export function Segmentado<T extends string>({ rotulo, opcoes, valor, aoMudar, className = '' }: PropsSegmentado<T>) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={rotulo}
+      className={`inline-flex max-w-full overflow-x-auto rounded-lg border border-linha-forte bg-white p-0.5 ${className}`}
+    >
+      {opcoes.map((opcao) => {
+        const marcado = opcao.valor === valor
+        return (
+          <button
+            key={opcao.valor}
+            type="button"
+            role="radio"
+            aria-checked={marcado}
+            onClick={() => aoMudar(opcao.valor)}
+            className={`flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm font-semibold transition-colors md:min-h-8 ${
+              marcado ? 'bg-grafite text-white' : 'text-grafite-suave hover:bg-fundo hover:text-grafite'
+            }`}
+          >
+            {opcao.nome}
+            {opcao.contagem !== undefined && (
+              <span className={`tabular-nums ${marcado ? 'text-white/70' : 'text-grafite-suave/80'}`}>{opcao.contagem}</span>
+            )}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/* ---------- Busca ---------- */
+
+export function CampoBusca({
+  valor,
+  aoMudar,
+  placeholder,
+  rotulo,
+  className = '',
+}: {
+  valor: string
+  aoMudar: (valor: string) => void
+  placeholder: string
+  rotulo: string
+  className?: string
+}) {
+  return (
+    <div
+      className={`flex min-h-11 items-center rounded-lg border border-linha-forte bg-white focus-within:border-marca focus-within:ring-3 focus-within:ring-marca/20 md:min-h-9 ${className}`}
+    >
+      <Search className="ml-2.5 size-4 shrink-0 text-grafite-suave" aria-hidden="true" />
+      <input
+        type="search"
+        aria-label={rotulo}
+        value={valor}
+        onChange={(evento) => aoMudar(evento.target.value)}
+        placeholder={placeholder}
+        className="h-11 w-full min-w-0 bg-transparent px-2 text-[0.9375rem] outline-none placeholder:text-grafite-suave/70 md:h-9 [&::-webkit-search-cancel-button]:hidden"
+      />
+      {valor && (
+        <button
+          type="button"
+          onClick={() => aoMudar('')}
+          aria-label="Limpar busca"
+          className="mr-1 flex size-7 items-center justify-center rounded-md text-grafite-suave hover:bg-fundo hover:text-grafite"
+        >
+          <X className="size-4" aria-hidden="true" />
+        </button>
+      )}
+    </div>
   )
 }
 
@@ -166,7 +239,7 @@ export function Aviso({ tom = 'erro', children }: { tom?: 'erro' | 'atencao' | '
 
 export function Vazio({ titulo, texto, acao }: { titulo: string; texto: string; acao?: ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed border-linha-forte bg-white/60 px-5 py-10 text-center">
+    <div className="rounded-lg border border-dashed border-linha-forte bg-white/60 px-5 py-10 text-center">
       <p className="text-lg font-bold [font-stretch:112.5%]">{titulo}</p>
       <p className="mx-auto mt-1 max-w-sm text-grafite-suave">{texto}</p>
       {acao && <div className="mt-5">{acao}</div>}
@@ -175,7 +248,7 @@ export function Vazio({ titulo, texto, acao }: { titulo: string; texto: string; 
 }
 
 export function Superficie({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-xl border border-linha bg-white shadow-[0_1px_2px_rgb(16_17_20/0.05)] ${className}`}>{children}</section>
+  return <section className={`rounded-lg border border-linha bg-white ${className}`}>{children}</section>
 }
 
 /** Valor em reais colorido: verde se positivo, vermelho se negativo. */
@@ -198,7 +271,7 @@ const ESTILOS_SELO: Record<TomSelo, string> = {
 
 export function Selo({ tom = 'neutro', children }: { tom?: TomSelo; children: ReactNode }) {
   return (
-    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ${ESTILOS_SELO[tom]}`}>
+    <span className={`inline-flex items-center whitespace-nowrap rounded-md px-1.5 py-px text-xs font-semibold ${ESTILOS_SELO[tom]}`}>
       {children}
     </span>
   )
@@ -210,8 +283,8 @@ export function CabecalhoDePagina({ titulo, descricao, acoes }: { titulo: string
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight sm:text-[2rem]">{titulo}</h1>
-        {descricao && <p className="mt-1.5 text-grafite-suave">{descricao}</p>}
+        <h1 className="text-2xl font-bold leading-tight tracking-tight">{titulo}</h1>
+        {descricao && <p className="mt-1 text-sm text-grafite-suave">{descricao}</p>}
       </div>
       {acoes && <div className="flex flex-wrap gap-2">{acoes}</div>}
     </div>

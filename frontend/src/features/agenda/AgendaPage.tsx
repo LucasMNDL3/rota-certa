@@ -121,7 +121,7 @@ export function AgendaPage() {
             className={estiloBotao('primario')}
           >
             <Plus className="size-4" aria-hidden="true" />
-            Nova viagem
+            Nova portaria
           </Link>
         }
       />

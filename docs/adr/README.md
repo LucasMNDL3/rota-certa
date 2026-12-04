@@ -19,6 +19,8 @@ ADRs não são editados depois de aceitos. Se uma decisão mudar, um novo ADR a 
 | [0011](0011-choque-de-horario-na-aplicacao-e-no-banco.md) | Impedir choque de horário na aplicação e no banco | Aceito |
 | [0012](0012-administrador-unico-definido-no-ambiente.md) | Administrador único, definido nas variáveis de ambiente | Aceito |
 | [0013](0013-desgaste-por-tipo-de-veiculo-da-frota.md) | Média de desgaste por tipo de veículo da frota | Aceito |
+| [0014](0014-situacao-do-veiculo-pela-agenda-com-marcacao-a-mao.md) | Situação do veículo pela agenda, com marcação à mão para o que a agenda não sabe | Aceito |
+| [0015](0015-tabelas-editaveis-na-linha.md) | Tabelas densas que se editam na linha, como a planilha da frota | Aceito |
 
 ## Modelo para novos ADRs
 
