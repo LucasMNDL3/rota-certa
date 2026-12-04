@@ -2,6 +2,26 @@
 
 Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.2.0] - 2026-12-04
+
+### Adicionado
+
+- **Portarias:** as viagens do mês numa tabela, uma linha por viagem, com as colunas da planilha da frota (portaria, passageiros, cidades, saída e retorno, veículo e placa, motorista, situação). Busca, filtro por situação, ordenação por coluna e navegação de mês em mês.
+- Troca de **veículo e motorista direto na linha** da tabela, numa lista que já apaga quem está ocupado e diz por quê. A gravação passa pelas mesmas regras de uma edição (`PATCH /api/viagens/{id}/escala`).
+- Campo **portaria** na viagem: opcional, único e sugerido com o próximo número (`GET /api/viagens/proxima-portaria`).
+- **Duplicar** uma viagem: a nova nasce igual, com o próximo número de portaria.
+- **Registrar retorno** quando o veículo volta antes do previsto, liberando o resto do horário (`POST /api/viagens/{id}/retorno`).
+- **Disponibilidade:** veículos e motoristas com a situação agora ou num horário escolhido (disponível, em viagem com portaria e hora da volta, em uso, em manutenção, afastado, conferir CNH) e um atalho para agendar com o recurso preenchido.
+- Veículo **em uso fora da agenda** ou **em manutenção**, com previsão de volta opcional. Enquanto marcado, não entra em viagens ([ADR 0014](docs/adr/0014-situacao-do-veiculo-pela-agenda-com-marcacao-a-mao.md)).
+- **Veículo preferido** do motorista e veículo **mais usado** nos últimos 90 dias. Ao agendar, escolher o motorista já marca esse veículo, se estiver livre.
+
+### Alterado
+
+- Visual de sistema de escritório: cantos quase retos, controles de 36 px no computador, tabelas densas e menu lateral agrupado em Operação, Cadastros e Custos ([ADR 0015](docs/adr/0015-tabelas-editaveis-na-linha.md)).
+- Veículos e motoristas aparecem em tabela, com o filtro "Ativos | Desativados" no lugar da caixa "Mostrar desativados".
+- Agendar uma viagem é um clique só: o custo é calculado ao salvar, e "Ver o custo antes" continua disponível.
+- A situação usa forma, cor e texto juntos, para não depender só da cor.
+
 ## [1.1.0] - 2026-12-04
 
 ### Alterado

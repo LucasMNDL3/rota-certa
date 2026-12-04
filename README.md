@@ -18,6 +18,15 @@ Em muitas frotas a escala vive em planilhas e grupos de mensagem. Dois pedidos u
 
 ## Funcionalidades
 
+- **Portarias** numa tabela, como na planilha da frota: uma linha por viagem com portaria, passageiros, cidades, saída e retorno, veículo, placa, motorista e situação.
+  - veículo e motorista se trocam direto na linha, numa lista que já apaga quem está ocupado;
+  - busca, filtro por situação, ordenação por coluna e navegação de mês em mês;
+  - duplicar uma viagem, registrar o retorno antecipado e cancelar pelo menu da linha;
+  - o número da portaria vem sugerido e não se repete.
+- **Disponibilidade** de veículos e motoristas agora ou num horário escolhido, com o motivo de quem está ocupado:
+  - veículo em uso fora da agenda ou em manutenção, marcado numa lista, com previsão de volta;
+  - veículo preferido de cada motorista, sugerido ao agendar (sem preferência, vale o que ele mais usou);
+  - atalho para agendar com o veículo ou o motorista já preenchido.
 - **Agenda** da frota na semana ou num dia, com uma linha por veículo ou por motorista:
   - cada viagem mostra hora, destino e quem vai: grafite para as marcadas, laranja para as que estão na rua agora e cinza para as que já voltaram;
   - viagens do mesmo dia ficam uma embaixo da outra, e os afastamentos aparecem hachurados;
@@ -40,6 +49,14 @@ Em muitas frotas a escala vive em planilhas e grupos de mensagem. Dois pedidos u
 - **Um login só**, o do administrador, definido no `.env`.
 
 <p align="center">
+  <img src="docs/imagens/portarias.png" alt="Tabela de portarias do mês: cada linha com o número da portaria em selo, passageiros, cidades, saída e retorno, veículo e placa numa lista, motorista numa lista e a situação">
+</p>
+
+<p align="center">
+  <img src="docs/imagens/disponibilidade.png" alt="Disponibilidade agora: veículos e motoristas com a situação (disponível, em viagem com portaria e hora da volta, manutenção com previsão, férias, conferir CNH), a marcação à mão e o veículo preferido">
+</p>
+
+<p align="center">
   <img src="docs/imagens/nova-viagem.png" width="720" alt="Formulário de nova viagem: a van VAN-01 e o motorista João aparecem bloqueados por estarem em outra viagem, e Ana Rocha por estar de férias">
 </p>
 
@@ -51,6 +68,8 @@ Em muitas frotas a escala vive em planilhas e grupos de mensagem. Dois pedidos u
 | Um motorista não está em duas viagens que se cruzam, nem em outro carro | "João Pereira já tem viagem 10/12 das 07:00 às 12:00 (V-02 para Anápolis)." |
 | Um passageiro não está em duas viagens ao mesmo tempo | "Beatriz Alves já está em outra viagem 10/12 das 07:00 às 12:00 (VAN-01 para Anápolis)." |
 | Motorista afastado não entra na escala | "Ana Rocha está afastado nesse período (férias de 02/12 a 12/12)." |
+| Veículo marcado em uso ou em manutenção não entra na escala | "O veículo VAN-01 está em manutenção desde 04/12 às 14:30, com previsão até 06/12 às 18:00." |
+| Duas viagens não têm a mesma portaria | "Já existe uma viagem com a portaria 75." |
 | A CNH do motorista cobre a exigida pelo veículo e vale até o fim da viagem | "Maria Souza tem CNH categoria B e o veículo CM-01 exige categoria C." |
 | A viagem não leva mais passageiros que os lugares do veículo | "O veículo G-01 tem 1 lugar para passageiros e a viagem tem 2." |
 
@@ -183,7 +202,7 @@ cd frontend && npm run lint && npm test          # lint e testes do frontend
 | Integração | Agenda pela API com PostgreSQL em container: choques, cancelamento, afastamento, CNH, lotação, relatórios e login |
 | Banco | As restrições de exclusão recusam choques gravados direto no banco (`BancoImpedeChoqueIT`) |
 | Arquitetura | Regra de dependência da arquitetura hexagonal |
-| Frontend | Datas e horários no fuso de Brasília, regras de CNH, posição das viagens na linha do tempo, situação do motorista |
+| Frontend | Datas e horários no fuso de Brasília, regras de CNH, posição das viagens na linha do tempo, disponibilidade de veículos e motoristas |
 
 O relatório de cobertura (JaCoCo) fica em `backend/target/site/jacoco/index.html` e é publicado como artefato em cada execução do CI.
 
@@ -197,7 +216,8 @@ O RotaCerta começou como um **controle de custos para entregadores autônomos**
 | 0.2 e 0.3 | Desgaste do veículo, primeiro por itens e depois por uma média por tipo |
 | 0.4 | Escolha do combustível na hora da corrida (carro flex) |
 | 1.0 | Gestão de frota: administrador único, prefixos, motoristas, afastamentos, passageiros, agenda sem choque de horário, rotas com várias paradas e relatórios por veículo e motorista |
-| **1.1** | Nova identidade visual em grafite, laranja e branco, agenda da semana com hora e destino legíveis, e dados de exemplo para demonstração |
+| 1.1 | Nova identidade visual em grafite, laranja e branco, agenda da semana com hora e destino legíveis, e dados de exemplo para demonstração |
+| **1.2** | Portarias em tabela que se edita na linha, disponibilidade de veículos e motoristas, veículo em uso ou em manutenção, veículo preferido e visual de sistema de escritório |
 
 O que passou de uma versão para a outra sem mudar de regra: o cálculo de combustível e desgaste com `BigDecimal`, o snapshot dos parâmetros de custo, a integração com mapas atrás de uma porta, o visor de dígitos de 7 segmentos e a arquitetura hexagonal.
 

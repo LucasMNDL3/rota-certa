@@ -1,4 +1,4 @@
-// Dados de exemplo para o RotaCerta 1.0
+// Dados de exemplo para o RotaCerta (1.2)
 // Como usar: entre no RotaCerta (http://localhost:3000), aperte F12, abra a aba Console,
 // cole este código e aperte Enter. Ele usa a sessão que já está aberta nesta aba.
 // Os dados são criados em volta da data de hoje: viagens dos últimos 10 dias e dos próximos 11.
@@ -163,6 +163,8 @@
 
     const jaAgendadas = (await chamar('GET', `/viagens?de=${dia(-15)}&ate=${dia(15)}&incluirCanceladas=true`)).dados ?? []
     const resumo = []
+    // Cada viagem nova ganha o próximo número de portaria, como na planilha da frota
+    let portaria = Number((await chamar('GET', '/viagens/proxima-portaria')).dados?.portaria) || 1
     for (const v of viagens) {
       const saida = instante(v.d, v.saida)
       const retorno = instante(v.dr ?? v.d, v.retorno)
@@ -180,6 +182,7 @@
         combustivel: v.comb,
         precoLitro: PRECO[v.comb],
         observacao: v.obs,
+        portaria: String(portaria),
       }
       let r = await chamar('POST', '/viagens', usarMapa ? corpo : { ...corpo, distanciaKm: v.km })
       if (!r.ok && usarMapa && (r.status === 422 || r.status === 503)) {
@@ -192,6 +195,7 @@
       if (!r.ok) { console.warn(`! viagem ${diaCurto(v.d)} ${v.veiculo} para ${v.destinos.join(', ')}: ${motivo(r)}`); continue }
 
       const viagem = r.dados
+      portaria += 1
       for (const [categoria, descricao, valor] of v.despesas ?? []) {
         const rd = await chamar('POST', `/viagens/${viagem.id}/despesas`, { categoria, descricao, valor })
         if (!rd.ok) console.warn(`! despesa "${descricao}": ${motivo(rd)}`)
@@ -200,6 +204,7 @@
 
       const atualizada = (await chamar('GET', `/viagens/${viagem.id}`)).dados ?? viagem
       resumo.push({
+        Portaria: viagem.portaria,
         Dia: diaCurto(v.d),
         Saída: v.saida,
         Retorno: (v.dr ?? v.d) === v.d ? v.retorno : `${diaCurto(v.dr)} ${v.retorno}`,
