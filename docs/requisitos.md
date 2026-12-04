@@ -39,6 +39,11 @@ Cada viagem também mostra quanto custou: a distância vem de uma API de mapas, 
 | RF14 | Cada viagem tem uma **página própria** com percurso, veículo, motorista, passageiros, custos e despesas. |
 | RF15 | O administrador pode **editar, cancelar ou excluir** uma viagem. Cancelada, ela fica no histórico e libera o horário. |
 | RF16 | O sistema apresenta o **relatório de um período**: viagens, km, passageiros, combustível, desgaste, despesas, custo total, custo por km e os mesmos totais por veículo, por motorista e por dia. |
+| RF17 | A tela de **portarias** mostra as viagens do mês numa tabela, uma linha por viagem, com as colunas da planilha da frota: portaria, passageiros, cidades, saída e retorno, veículo e placa, motorista e situação. Tem busca, filtro por situação e ordenação por coluna. O veículo e o motorista **se trocam direto na linha**, numa lista que já apaga quem está ocupado; o resto da viagem se edita no formulário. A linha também permite abrir, editar, **duplicar** e cancelar a viagem. |
+| RF18 | A tela de **disponibilidade** mostra veículos e motoristas com a situação num horário (agora, se nenhum for escolhido): disponível, em viagem (com portaria, destino e hora da volta), em uso, em manutenção, afastado ou conferir CNH. De cada linha se agenda uma portaria com o recurso e o horário já preenchidos. |
+| RF19 | O administrador marca um veículo como **em uso fora da agenda** ou **em manutenção**, com previsão de volta opcional, e o libera depois. |
+| RF20 | O administrador escolhe o **veículo preferido** de cada motorista. Sem preferência, vale o veículo que ele **mais usou** nos últimos 90 dias. Ao agendar, escolher o motorista já marca esse veículo, se estiver livre. |
+| RF21 | Quando o veículo volta antes do previsto, o administrador **registra o retorno** e o horário seguinte fica livre. |
 
 ## 4. Regras de negócio
 
@@ -72,6 +77,11 @@ Cada viagem também mostra quanto custou: a distância vem de uma API de mapas, 
 | RN26 | **Custo da viagem** = combustível + desgaste + despesas. Custo por km = custo ÷ distância. Custo por passageiro = custo ÷ passageiros, quando há passageiros. |
 | RN27 | Não existe despesa de "abastecimento": o combustível já é estimado pela distância, e lançar os dois duplicaria o gasto. |
 | RN28 | O relatório considera as viagens não canceladas que **saíram** no período (de até 366 dias). Uma viagem entra no dia da saída, mesmo que volte depois. |
+| RN29 | A **portaria** é o número do documento que autoriza a viagem. É opcional e única quando informada, guardada em maiúsculas e sem espaços, com até 20 caracteres (letras, números, barra, ponto e hífen): " 75 / 2026 " e "75/2026" são a mesma. Uma viagem cancelada mantém o número. A sugestão para a próxima é o maior número só com algarismos mais um. |
+| RN30 | Veículo marcado como **em uso fora da agenda** ou **em manutenção** não entra em viagem que cruze o período da marcação, que vai do momento em que foi marcado até a previsão de volta ou, sem previsão, até ser liberado. Passada a previsão, o veículo volta sozinho para a escala. Trocar só a previsão mantém o início; trocar o motivo recomeça agora. Veículo desativado não pode ser marcado ([ADR 0014](adr/0014-situacao-do-veiculo-pela-agenda-com-marcacao-a-mao.md)). |
+| RN31 | Trocar o veículo ou o motorista na tabela de portarias é uma edição como outra qualquer: mantém locais, horários, combustível e preço, e passa por todas as regras da escala. Se o novo veículo não tiver consumo para o combustível da viagem, a troca é recusada e a viagem se edita no formulário. |
+| RN32 | Só uma viagem **em andamento** pode ter o retorno registrado. O retorno passa a ser o momento do registro, e o custo não muda, porque a distância é a da viagem planejada. |
+| RN33 | O veículo preferido é só uma sugestão: não reserva o veículo nem impede outro motorista de usá-lo, e precisa estar ativo quando é escolhido. O veículo **mais usado** é o ativo com mais viagens não canceladas do motorista saindo nos últimos 90 dias; no empate, o da viagem mais recente. |
 
 ### Exemplo de cálculo (RN07, RN25, RN26)
 
@@ -116,4 +126,5 @@ O V-01 está numa viagem de **10/12, 07:00 às 12:00**.
 - Odômetro e km reais ao fim da viagem.
 - Registro de abastecimentos reais.
 - Notificações (WhatsApp, e-mail) para motoristas e passageiros.
-- Manutenção preventiva por veículo.
+- Manutenção preventiva por veículo (a marcação "em manutenção" da RN30 é manual, sem plano de revisões).
+- Importação da planilha da frota. Os dados de exemplo são fictícios.

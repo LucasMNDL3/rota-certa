@@ -12,6 +12,8 @@ export type TipoAfastamento = 'FERIAS' | 'ATESTADO' | 'FOLGA' | 'LICENCA' | 'OUT
 export type ModoDistancia = 'ROTA_CALCULADA' | 'MANUAL'
 export type SituacaoViagem = 'AGENDADA' | 'EM_ANDAMENTO' | 'CONCLUIDA' | 'CANCELADA'
 export type Recurso = 'VEICULO' | 'MOTORISTA' | 'PASSAGEIRO'
+/** Por que o veículo está fora da escala sem viagem marcada */
+export type MotivoIndisponibilidade = 'EM_USO' | 'MANUTENCAO'
 export type CategoriaDespesa =
   | 'ALIMENTACAO'
   | 'HOSPEDAGEM'
@@ -51,6 +53,15 @@ export interface Veiculo {
   /** Média de desgaste por km do tipo do veículo */
   custoDesgastePorKm: number
   ativo: boolean
+  /** Em uso fora da agenda ou em manutenção, marcado à mão. Nulo quando liberado ou depois da previsão. */
+  indisponibilidade: Indisponibilidade | null
+}
+
+export interface Indisponibilidade {
+  motivo: MotivoIndisponibilidade
+  desde: string
+  /** Previsão de liberação; nula = até ser liberado à mão */
+  ate: string | null
 }
 
 export interface VeiculoEntrada {
@@ -72,6 +83,10 @@ export interface Motorista {
   categoriaCnh: CategoriaCnh
   validadeCnh: string
   ativo: boolean
+  /** Veículo que o motorista costuma usar, escolhido pelo administrador */
+  veiculoPreferidoId: string | null
+  /** Veículo ativo com mais viagens do motorista nos últimos 90 dias */
+  veiculoMaisUsadoId: string | null
 }
 
 export interface MotoristaEntrada {
@@ -146,6 +161,8 @@ export interface CustosViagem {
 
 export interface Viagem {
   id: string
+  /** Número do documento que autoriza a viagem */
+  portaria: string | null
   situacao: SituacaoViagem
   saida: string
   retorno: string
@@ -193,13 +210,14 @@ export interface ViagemEntrada {
   combustivel: TipoCombustivel
   precoLitro: number
   observacao: string | null
+  portaria: string | null
 }
 
 /** Quem está ocupado num horário, e por quê */
 export interface Ocupacao {
   recurso: Recurso
   recursoId: string
-  /** Nulo quando o motivo é um afastamento */
+  /** Nulo quando o motivo é um afastamento ou um veículo em uso ou em manutenção marcado à mão */
   viagemId: string | null
   motivo: string
 }

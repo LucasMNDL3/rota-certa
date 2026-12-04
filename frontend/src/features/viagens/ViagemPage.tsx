@@ -53,6 +53,13 @@ function DetalheViagem({ viagem }: { viagem: Viagem }) {
       setCancelando(false)
     },
   })
+  const registrarRetorno = useMutation({
+    mutationFn: () => api.viagens.registrarRetorno(viagem.id),
+    onSuccess: async (atualizada) => {
+      queryClient.setQueryData(chaves.viagem(viagem.id), atualizada)
+      await atualizarListas()
+    },
+  })
   const excluir = useMutation({
     mutationFn: () => api.viagens.excluir(viagem.id),
     onSuccess: async () => {
@@ -63,14 +70,21 @@ function DetalheViagem({ viagem }: { viagem: Viagem }) {
 
   return (
     <div>
-      <Link to="/" className="inline-flex min-h-11 items-center gap-1 font-semibold text-grafite-suave hover:text-grafite">
+      <Link to="/viagens" className="inline-flex min-h-11 items-center gap-1 font-semibold text-grafite-suave hover:text-grafite md:min-h-9">
         <ChevronLeft className="size-5" aria-hidden="true" />
-        Agenda
+        Portarias
       </Link>
 
-      <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
+      <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
         <div className={`min-w-0 ${cancelada ? 'opacity-60' : ''}`}>
-          <h1 className="sr-only">Viagem para {viagem.destinos.map((d) => nomeCurto(d.endereco)).join(', ')}</h1>
+          <h1 className="sr-only">
+            {viagem.portaria ? `Portaria ${viagem.portaria}: ` : ''}viagem para {viagem.destinos.map((d) => nomeCurto(d.endereco)).join(', ')}
+          </h1>
+          {viagem.portaria && (
+            <p className="mb-3 flex items-center gap-2 text-sm text-grafite-suave">
+              Portaria <span className="selo-portaria text-base text-grafite">{viagem.portaria}</span>
+            </p>
+          )}
           <RoteiroDaViagem origem={viagem.origem} destinos={viagem.destinos} retornaAOrigem={viagem.retornaAOrigem} />
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Selo tom={TOM_SITUACAO[viagem.situacao]}>{NOMES_SITUACAO[viagem.situacao]}</Selo>
@@ -81,13 +95,26 @@ function DetalheViagem({ viagem }: { viagem: Viagem }) {
         </div>
         {!cancelada && (
           <div className="flex flex-wrap gap-2">
-            <Link
-              to={`/viagens/${viagem.id}/editar`}
-              className={estiloBotao('primario')}
-            >
+            {viagem.situacao === 'EM_ANDAMENTO' && (
+              <Botao
+                variante="escuro"
+                carregando={registrarRetorno.isPending}
+                onClick={() => {
+                  if (window.confirm(`Registrar que o ${viagem.veiculo.prefixo} voltou agora? A viagem termina neste horário e o veículo fica livre.`)) {
+                    registrarRetorno.mutate()
+                  }
+                }}
+              >
+                Registrar retorno agora
+              </Botao>
+            )}
+            <Link to={`/viagens/${viagem.id}/editar`} className={estiloBotao('primario')}>
               Editar
             </Link>
-            {!cancelando && (
+            <Link to={`/viagens/nova?copiar=${viagem.id}`} className={estiloBotao('secundario')}>
+              Duplicar
+            </Link>
+            {!cancelando && viagem.situacao !== 'CONCLUIDA' && (
               <Botao variante="secundario" onClick={() => setCancelando(true)}>
                 Cancelar viagem
               </Botao>
@@ -95,6 +122,9 @@ function DetalheViagem({ viagem }: { viagem: Viagem }) {
           </div>
         )}
       </div>
+      {registrarRetorno.isError && (
+        <div className="mt-3"><Aviso>{mensagemDeErro(registrarRetorno.error)}</Aviso></div>
+      )}
 
       {cancelada && (
         <div className="mt-4">
@@ -131,8 +161,8 @@ function DetalheViagem({ viagem }: { viagem: Viagem }) {
         </Superficie>
       )}
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem]">
-        <div className="grid gap-6">
+      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_23rem]">
+        <div className="grid gap-5">
           <Superficie className="p-4 sm:p-5">
             <h2 className="text-xl font-bold">Quem vai</h2>
             <div className="mt-3 grid gap-4 sm:grid-cols-2">

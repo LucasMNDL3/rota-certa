@@ -3,9 +3,12 @@ package br.com.rotacerta.veiculo.dominio;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import br.com.rotacerta.compartilhado.dominio.Periodo;
 import br.com.rotacerta.compartilhado.dominio.RegraDeNegocioException;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -113,6 +116,81 @@ class VeiculoTest {
         veiculo.desativar();
 
         assertThatThrownBy(veiculo::garantirAtivo)
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("O veículo V-01 está desativado.");
+    }
+
+    @Test
+    void manutencaoComPrevisaoTiraDaEscalaSoAteAPrevisao() {
+        Veiculo veiculo = carro();
+        Instant previsao = AGORA.plus(Duration.ofDays(2));
+
+        veiculo.marcarIndisponivel(MotivoIndisponibilidade.MANUTENCAO, AGORA, previsao);
+
+        assertThat(veiculo.indisponivelDurante(new Periodo(AGORA.plusSeconds(3600), AGORA.plusSeconds(7200))))
+                .isPresent();
+        assertThat(veiculo.indisponivelDurante(new Periodo(previsao, previsao.plusSeconds(3600)))).isEmpty();
+        assertThat(veiculo.indisponibilidade().orElseThrow().descrever(ZoneId.of("America/Sao_Paulo")))
+                .isEqualTo("em manutenção desde 04/12 às 12:00, com previsão até 06/12 às 12:00");
+    }
+
+    @Test
+    void emUsoSemPrevisaoBloqueiaAteSerLiberado() {
+        Veiculo veiculo = carro();
+        veiculo.marcarIndisponivel(MotivoIndisponibilidade.EM_USO, AGORA, null);
+        Periodo semanaQueVem = new Periodo(AGORA.plus(Duration.ofDays(7)), AGORA.plus(Duration.ofDays(8)));
+
+        assertThat(veiculo.indisponivelDurante(semanaQueVem)).isPresent();
+
+        veiculo.liberar();
+
+        assertThat(veiculo.indisponibilidade()).isEmpty();
+        assertThat(veiculo.indisponivelDurante(semanaQueVem)).isEmpty();
+    }
+
+    @Test
+    void viagemQueVoltouAntesDeMarcarNaoChoca() {
+        Veiculo veiculo = carro();
+        veiculo.marcarIndisponivel(MotivoIndisponibilidade.MANUTENCAO, AGORA, null);
+
+        assertThat(veiculo.indisponivelDurante(new Periodo(AGORA.minusSeconds(7200), AGORA))).isEmpty();
+    }
+
+    @Test
+    void trocarSoAPrevisaoMantemOInicioETrocarOMotivoRecomeca() {
+        Veiculo veiculo = carro();
+        veiculo.marcarIndisponivel(MotivoIndisponibilidade.MANUTENCAO, AGORA, null);
+        Instant depois = AGORA.plusSeconds(3600);
+
+        veiculo.marcarIndisponivel(MotivoIndisponibilidade.MANUTENCAO, depois, depois.plus(Duration.ofDays(1)));
+        assertThat(veiculo.indisponibilidade().orElseThrow().desde()).isEqualTo(AGORA);
+
+        veiculo.marcarIndisponivel(MotivoIndisponibilidade.EM_USO, depois, null);
+        assertThat(veiculo.indisponibilidade().orElseThrow().desde()).isEqualTo(depois);
+    }
+
+    @Test
+    void previsaoDeLiberacaoPrecisaSerNoFuturo() {
+        assertThatThrownBy(() -> carro().marcarIndisponivel(MotivoIndisponibilidade.MANUTENCAO, AGORA, AGORA))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("A previsão de liberação deve ser depois de agora.");
+    }
+
+    @Test
+    void depoisDaPrevisaoOVeiculoVoltaSozinhoParaAEscala() {
+        Indisponibilidade manutencao = new Indisponibilidade(MotivoIndisponibilidade.MANUTENCAO, AGORA,
+                AGORA.plusSeconds(3600));
+
+        assertThat(manutencao.vigenteEm(AGORA.plusSeconds(1800))).isTrue();
+        assertThat(manutencao.vigenteEm(AGORA.plusSeconds(3600))).isFalse();
+    }
+
+    @Test
+    void veiculoDesativadoNaoPodeSerMarcado() {
+        Veiculo veiculo = carro();
+        veiculo.desativar();
+
+        assertThatThrownBy(() -> veiculo.marcarIndisponivel(MotivoIndisponibilidade.EM_USO, AGORA, null))
                 .isInstanceOf(RegraDeNegocioException.class)
                 .hasMessage("O veículo V-01 está desativado.");
     }

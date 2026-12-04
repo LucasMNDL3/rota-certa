@@ -14,6 +14,13 @@ public interface ViagensDoMotorista {
     /** Viagens não canceladas do motorista que cruzam o período, em ordem de saída. */
     List<ViagemMarcada> marcadasNoPeriodo(UUID motoristaId, Periodo periodo);
 
+    /** Quantas viagens não canceladas cada motorista fez em cada veículo, saindo a partir do instante. */
+    List<UsoDeVeiculo> usoDeVeiculosDesde(Instant desde);
+
+    /** @param ultimaSaida saída da viagem mais recente do motorista nesse veículo, para desempatar */
+    record UsoDeVeiculo(UUID motoristaId, UUID veiculoId, long viagens, Instant ultimaSaida) {
+    }
+
     /**
      * Resumo de uma viagem, suficiente para explicar um choque de horário.
      *

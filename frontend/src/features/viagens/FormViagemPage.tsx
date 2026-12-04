@@ -19,6 +19,7 @@ import {
   lerDecimal,
   paraCampo,
 } from '../../lib/formatar'
+import { veiculoSugerido } from '../../lib/disponibilidade'
 import { guardarOrigemPadrao, lerOrigemPadrao } from '../../lib/preferencias'
 import { guardarUltimoPreco, lerUltimoPreco } from '../../lib/precosLitro'
 import { decimal, textoOuNulo } from '../../lib/validacao'
@@ -50,6 +51,11 @@ const esquema = z
     combustivel: z.enum(['GASOLINA', 'ETANOL', 'DIESEL', 'GNV']),
     precoLitro: decimal({ maximo: 50 }),
     observacao: z.string().max(500),
+    portaria: z
+      .string()
+      .trim()
+      .max(20, 'No máximo 20 caracteres.')
+      .regex(/^([A-Za-z0-9][A-Za-z0-9 /.-]*)?$/, 'Use números e letras, como 75 ou 75/2026.'),
   })
   .superRefine((v, contexto) => {
     if (DATA.test(v.dataSaida) && HORA.test(v.horaSaida) && DATA.test(v.dataRetorno) && HORA.test(v.horaRetorno)) {
@@ -89,6 +95,7 @@ function paraEntrada(valores: ValoresForm): ViagemEntrada {
     combustivel: valores.combustivel,
     precoLitro: lerDecimal(valores.precoLitro),
     observacao: textoOuNulo(valores.observacao),
+    portaria: textoOuNulo(valores.portaria),
   }
 }
 
@@ -107,17 +114,25 @@ function periodoDigitado(v: Pick<ValoresForm, 'dataSaida' | 'horaSaida' | 'dataR
 
 export function FormViagemPage() {
   const { viagemId } = useParams()
+  const [parametros] = useSearchParams()
+  const copiarId = viagemId ? null : parametros.get('copiar')
   const viagem = useQuery({
     queryKey: chaves.viagem(viagemId ?? ''),
     queryFn: () => api.viagens.buscar(viagemId!),
     enabled: Boolean(viagemId),
+  })
+  // "Duplicar" na lista de portarias: a nova viagem nasce igual a outra, com o próximo número de portaria
+  const modelo = useQuery({
+    queryKey: chaves.viagem(copiarId ?? ''),
+    queryFn: () => api.viagens.buscar(copiarId!),
+    enabled: Boolean(copiarId),
   })
   const veiculos = useQuery({ queryKey: chaves.veiculos(), queryFn: () => api.veiculos.listar() })
   const motoristas = useQuery({ queryKey: chaves.motoristas(), queryFn: () => api.motoristas.listar() })
   const passageiros = useQuery({ queryKey: chaves.passageiros(), queryFn: () => api.passageiros.listar() })
   const provedor = useQuery({ queryKey: chaves.provedor, queryFn: api.mapa.provedor, staleTime: Infinity })
 
-  const consultas = [veiculos, motoristas, passageiros, ...(viagemId ? [viagem] : [])]
+  const consultas = [veiculos, motoristas, passageiros, ...(viagemId ? [viagem] : []), ...(copiarId ? [modelo] : [])]
   const falha = consultas.find((consulta) => consulta.isError)
   if (falha) return <Aviso>{mensagemDeErro(falha.error)}</Aviso>
   if (consultas.some((consulta) => consulta.isPending)) return <Carregando />
@@ -128,8 +143,9 @@ export function FormViagemPage() {
 
   return (
     <FormularioViagem
-      key={viagem.data?.id ?? 'nova'}
+      key={viagem.data?.id ?? `nova-${copiarId ?? ''}`}
       viagem={viagem.data}
+      modelo={copiarId ? modelo.data : undefined}
       veiculos={veiculos.data!}
       motoristas={motoristas.data!}
       passageiros={passageiros.data!}
@@ -140,46 +156,59 @@ export function FormViagemPage() {
 
 interface PropsFormulario {
   viagem?: Viagem
+  /** Viagem copiada, quando a nova é um "Duplicar" */
+  modelo?: Viagem
   veiculos: Veiculo[]
   motoristas: Motorista[]
   passageiros: Passageiro[]
   mapaSimulado: boolean
 }
 
-function valoresIniciais(viagem: Viagem | undefined, parametros: URLSearchParams, veiculos: Veiculo[]): ValoresForm {
-  if (viagem) {
-    const saida = dataEHora(viagem.saida)
-    const retorno = dataEHora(viagem.retorno)
+function valoresIniciais(
+  viagem: Viagem | undefined,
+  modelo: Viagem | undefined,
+  parametros: URLSearchParams,
+  veiculos: Veiculo[],
+): ValoresForm {
+  const base = viagem ?? modelo
+  if (base) {
+    const saida = dataEHora(base.saida)
+    const retorno = dataEHora(base.retorno)
     return {
       dataSaida: saida.data,
       horaSaida: saida.hora,
       dataRetorno: retorno.data,
       horaRetorno: retorno.hora,
-      veiculoId: viagem.veiculo.id,
-      motoristaId: viagem.motorista.id,
-      passageiroIds: viagem.passageiros.map((passageiro) => passageiro.id),
-      origem: viagem.origem.endereco,
-      destinos: viagem.destinos.map((destino) => destino.endereco),
-      retornaAOrigem: viagem.retornaAOrigem,
-      modo: viagem.modoDistancia === 'MANUAL' ? 'manual' : 'mapa',
-      distanciaKm: viagem.modoDistancia === 'MANUAL' ? paraCampo(viagem.distanciaKm) : '',
-      combustivel: viagem.combustivel,
-      precoLitro: paraCampo(viagem.precoLitro),
-      observacao: viagem.observacao ?? '',
+      veiculoId: base.veiculo.id,
+      motoristaId: base.motorista.id,
+      passageiroIds: base.passageiros.map((passageiro) => passageiro.id),
+      origem: base.origem.endereco,
+      destinos: base.destinos.map((destino) => destino.endereco),
+      retornaAOrigem: base.retornaAOrigem,
+      modo: base.modoDistancia === 'MANUAL' ? 'manual' : 'mapa',
+      distanciaKm: base.modoDistancia === 'MANUAL' ? paraCampo(base.distanciaKm) : '',
+      combustivel: base.combustivel,
+      precoLitro: paraCampo(base.precoLitro),
+      observacao: base.observacao ?? '',
+      // A cópia ganha o próximo número de portaria, sugerido quando a tela abre
+      portaria: viagem ? (viagem.portaria ?? '') : '',
     }
   }
   const data = parametros.get('data') ?? somarDias(hojeIso(), 1)
   // Vindo da agenda do dia, a hora clicada vira a saída, com 4 horas de viagem sugeridas
   const hora = HORA.test(parametros.get('hora') ?? '') ? parametros.get('hora')! : '07:00'
   const horaDeVolta = Number(hora.slice(0, 2)) + (parametros.has('hora') ? 4 : 11)
+  // Vindo da disponibilidade com horário escolhido, o retorno também vem pronto ("2026-12-10T18:00")
+  const [dataRetorno, horaRetorno] = (parametros.get('retorno') ?? '').split('T')
+  const retornoInformado = DATA.test(dataRetorno ?? '') && HORA.test(horaRetorno ?? '')
   const retorno = horaDeVolta <= 23 ? `${String(horaDeVolta).padStart(2, '0')}:00` : '23:59'
   const veiculoId = veiculos.some((v) => v.id === parametros.get('veiculoId')) ? parametros.get('veiculoId')! : ''
   const combustivel = combustiveisDo(veiculos.find((v) => v.id === veiculoId))[0] ?? 'GASOLINA'
   return {
     dataSaida: data,
     horaSaida: hora,
-    dataRetorno: data,
-    horaRetorno: retorno,
+    dataRetorno: retornoInformado ? dataRetorno : data,
+    horaRetorno: retornoInformado ? horaRetorno : retorno,
     veiculoId,
     motoristaId: parametros.get('motoristaId') ?? '',
     passageiroIds: [],
@@ -191,6 +220,7 @@ function valoresIniciais(viagem: Viagem | undefined, parametros: URLSearchParams
     combustivel,
     precoLitro: paraCampo(lerUltimoPreco(combustivel)),
     observacao: '',
+    portaria: '',
   }
 }
 
@@ -204,12 +234,12 @@ function indexarOcupacoes(ocupacoes: Ocupacao[] | undefined): Map<string, string
   return indice
 }
 
-function FormularioViagem({ viagem, veiculos, motoristas, passageiros, mapaSimulado }: PropsFormulario) {
+function FormularioViagem({ viagem, modelo, veiculos, motoristas, passageiros, mapaSimulado }: PropsFormulario) {
   const [parametros] = useSearchParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [previa, setPrevia] = useState<Viagem | null>(null)
-  const [iniciais] = useState(() => valoresIniciais(viagem, parametros, veiculos))
+  const [iniciais] = useState(() => valoresIniciais(viagem, modelo, parametros, veiculos))
 
   const {
     register,
@@ -218,11 +248,24 @@ function FormularioViagem({ viagem, veiculos, motoristas, passageiros, mapaSimul
     watch,
     setValue,
     getValues,
-    formState: { errors },
+    formState: { errors, dirtyFields },
   } = useForm<ValoresForm>({ resolver: zodResolver(esquema), defaultValues: iniciais })
 
   const valores = watch()
   const periodo = periodoDigitado(valores)
+
+  // Nova viagem: a portaria vem com o próximo número, se o administrador ainda não digitou outra
+  const proxima = useQuery({
+    queryKey: chaves.proximaPortaria,
+    queryFn: api.viagens.proximaPortaria,
+    enabled: !viagem,
+    staleTime: 0,
+  })
+  const portariaSugerida = proxima.data?.portaria
+  const portariaDigitada = Boolean(dirtyFields.portaria)
+  useEffect(() => {
+    if (portariaSugerida && !portariaDigitada && !getValues('portaria')) setValue('portaria', portariaSugerida)
+  }, [portariaSugerida, portariaDigitada, getValues, setValue])
 
   const disponibilidade = useQuery({
     queryKey: chaves.disponibilidade(periodo?.saida ?? '', periodo?.retorno ?? '', viagem?.id),
@@ -234,6 +277,17 @@ function FormularioViagem({ viagem, veiculos, motoristas, passageiros, mapaSimul
 
   const veiculoEscolhido = veiculos.find((veiculo) => veiculo.id === valores.veiculoId)
   const aceitos = combustiveisDo(veiculoEscolhido)
+  const motoristaEscolhido = motoristas.find((motorista) => motorista.id === valores.motoristaId)
+  const sugerido = motoristaEscolhido ? veiculoSugerido(motoristaEscolhido) : null
+
+  // Escolheu o motorista antes do veículo: o veículo que ele costuma usar já vem marcado, se estiver livre
+  const veiculoVazio = !valores.veiculoId
+  const sugeridoLivre = Boolean(sugerido && periodo && !ocupacoes.has(`VEICULO:${sugerido}`) && veiculos.some((v) => v.id === sugerido))
+  useEffect(() => {
+    if (veiculoVazio && sugerido && sugeridoLivre && !disponibilidade.isFetching) {
+      setValue('veiculoId', sugerido, { shouldDirty: true })
+    }
+  }, [veiculoVazio, sugerido, sugeridoLivre, disponibilidade.isFetching, setValue])
 
   const escolherCombustivel = useCallback(
     (combustivel: TipoCombustivel) => {
@@ -287,6 +341,10 @@ function FormularioViagem({ viagem, veiculos, motoristas, passageiros, mapaSimul
   const opcoesVeiculos: OpcaoRecurso[] = veiculos.map((veiculo) => ({
     id: veiculo.id,
     titulo: veiculo.prefixo,
+    destaque:
+      motoristaEscolhido && veiculo.id === sugerido
+        ? `${motoristaEscolhido.veiculoPreferidoId === veiculo.id ? 'Preferido' : 'Mais usado'} de ${motoristaEscolhido.nome.split(' ')[0]}`
+        : undefined,
     detalhe: `${[NOMES_TIPO_VEICULO[veiculo.tipo], veiculo.modelo].filter(Boolean).join(' ')}, ${veiculo.lugares} ${
       veiculo.lugares === 1 ? 'lugar' : 'lugares'
     }, CNH ${veiculo.categoriaCnh}`,
@@ -300,6 +358,7 @@ function FormularioViagem({ viagem, veiculos, motoristas, passageiros, mapaSimul
   const opcoesMotoristas: OpcaoRecurso[] = motoristas.map((motorista) => ({
     id: motorista.id,
     titulo: motorista.nome,
+    destaque: veiculoEscolhido && veiculoSugerido(motorista) === veiculoEscolhido.id ? `Costuma usar o ${veiculoEscolhido.prefixo}` : undefined,
     detalhe: `CNH ${motorista.categoriaCnh}`,
     bloqueio:
       ocupacoes.get(`MOTORISTA:${motorista.id}`) ??
@@ -318,31 +377,39 @@ function FormularioViagem({ viagem, veiculos, motoristas, passageiros, mapaSimul
   const duracao = periodo
     ? Math.round((new Date(periodo.retorno).getTime() - new Date(periodo.saida).getTime()) / 60_000)
     : null
-  const voltar = viagem ? `/viagens/${viagem.id}` : '/'
+  const voltar = viagem ? `/viagens/${viagem.id}` : '/viagens'
 
   return (
     <div>
       <Link to={voltar} className="inline-flex min-h-11 items-center gap-1 font-semibold text-grafite-suave hover:text-grafite">
         <ChevronLeft className="size-5" aria-hidden="true" />
-        {viagem ? 'Voltar para a viagem' : 'Agenda'}
+        {viagem ? 'Voltar para a viagem' : 'Portarias'}
       </Link>
-      <h1 className="mt-2 text-[1.75rem] font-bold leading-tight tracking-tight sm:text-[2rem]">{viagem ? 'Editar viagem' : 'Nova viagem'}</h1>
+      <h1 className="mt-1 text-2xl font-bold leading-tight tracking-tight">
+        {viagem ? `Editar ${viagem.portaria ? `portaria ${viagem.portaria}` : 'viagem'}` : modelo ? 'Nova portaria, copiada' : 'Nova portaria'}
+      </h1>
+      {modelo && (
+        <p className="mt-1 text-sm text-grafite-suave">
+          Igual à {modelo.portaria ? `portaria ${modelo.portaria}` : 'viagem copiada'}. Confira as datas antes de agendar.
+        </p>
+      )}
 
       <form
         noValidate
-        className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem]"
-        onSubmit={
-          previa
-            ? (evento) => {
-                evento.preventDefault()
-                salvar.mutate(paraEntrada(getValues()))
-              }
-            : handleSubmit((v) => simular.mutate(paraEntrada(v)))
-        }
+        className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]"
+        onSubmit={handleSubmit((v) => salvar.mutate(paraEntrada(v)))}
       >
-        <div className="grid gap-6">
+        <div className="grid gap-5">
           <Superficie className="grid gap-4 p-4 sm:p-5">
-            <h2 className="text-lg font-bold">Quando</h2>
+            <h2 className="text-lg font-bold">Portaria e horário</h2>
+            <Campo
+              rotulo="Portaria"
+              className="max-w-[12rem]"
+              placeholder="75"
+              dica={viagem ? undefined : 'O próximo número já vem preenchido. Deixe vazio se a viagem não tiver portaria.'}
+              erro={errors.portaria?.message}
+              {...register('portaria')}
+            />
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid grid-cols-[1fr_8.5rem] gap-2">
                 <Campo rotulo="Saída" type="date" erro={errors.dataSaida?.message} {...register('dataSaida')} />
@@ -522,26 +589,26 @@ function FormularioViagem({ viagem, veiculos, motoristas, passageiros, mapaSimul
           </Superficie>
         </div>
 
-        <aside className="grid gap-4 lg:sticky lg:top-6" aria-label="Custo e gravação">
+        <aside className="grid gap-3 lg:sticky lg:top-6" aria-label="Custo e gravação">
+          <Botao type="submit" largo carregando={salvar.isPending}>
+            {viagem ? 'Salvar alterações' : 'Agendar viagem'}
+          </Botao>
+          {salvar.isError && <AvisoDeErro erro={salvar.error} />}
           {previa ? (
-            <>
-              <ReciboViagem viagem={previa} simulacao />
-              <Botao type="submit" largo carregando={salvar.isPending}>
-                {viagem ? 'Salvar alterações' : 'Agendar viagem'}
-              </Botao>
-              {salvar.isError && <AvisoDeErro erro={salvar.error} />}
-            </>
+            <ReciboViagem viagem={previa} simulacao />
           ) : (
-            <>
-              <Superficie className="p-4 text-sm text-grafite-suave">
-                Calcule para ver a distância e o custo de combustível e desgaste antes de salvar. A agenda é conferida de
-                novo na gravação.
-              </Superficie>
-              <Botao type="submit" largo carregando={simular.isPending}>
-                Calcular custo
+            <Superficie className="grid gap-3 p-4 text-sm text-grafite-suave">
+              <p>O custo de combustível e desgaste é calculado ao salvar. Se quiser ver antes, calcule aqui.</p>
+              <Botao
+                variante="secundario"
+                largo
+                carregando={simular.isPending}
+                onClick={handleSubmit((v) => simular.mutate(paraEntrada(v)))}
+              >
+                Ver o custo antes
               </Botao>
               {simular.isError && <AvisoDeErro erro={simular.error} />}
-            </>
+            </Superficie>
           )}
         </aside>
       </form>

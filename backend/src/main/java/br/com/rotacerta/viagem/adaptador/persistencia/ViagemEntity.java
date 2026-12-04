@@ -111,6 +111,10 @@ class ViagemEntity {
     @Column(length = 500)
     private String observacao;
 
+    /** Número do documento que autoriza a viagem; único quando informado (RN29). */
+    @Column(length = 20)
+    private String portaria;
+
     @Column(nullable = false)
     private boolean cancelada;
 
@@ -156,6 +160,7 @@ class ViagemEntity {
         entity.custoDesgaste = viagem.custoDesgaste();
 
         entity.observacao = viagem.observacao();
+        entity.portaria = viagem.portaria();
         entity.cancelada = viagem.cancelada();
         entity.motivoCancelamento = viagem.motivoCancelamento();
         entity.canceladaEm = viagem.canceladaEm();
@@ -168,7 +173,7 @@ class ViagemEntity {
         Percurso percurso = new Percurso(origem, destinos.stream().map(LocalEmbeddable::paraDominio).toList(),
                 retornaAOrigem, distanciaKm, duracaoMinutos, modoDistancia);
         DadosViagem dados = new DadosViagem(veiculoId, motoristaId, List.copyOf(passageiroIds), saida, retorno,
-                observacao);
+                observacao, portaria);
         ParametrosDeCusto parametros = new ParametrosDeCusto(combustivel, precoLitro, consumoKmPorLitro,
                 custoDesgasteKm);
         return Viagem.reconstituir(id, dados, percurso, parametros, new CustoCombustivel(litros, custoCombustivel),

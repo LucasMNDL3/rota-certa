@@ -87,4 +87,37 @@ class ViagemTest {
     void voltaNaHoraEmQueOutraSaiNaoOcupa() {
         assertThat(viagem(List.of()).ocupa(new Periodo(RETORNO, RETORNO.plusSeconds(3600)))).isFalse();
     }
+
+    @Test
+    void portariaFicaEmMaiusculasESemEspacos() {
+        assertThat(Viagem.normalizarPortaria(" ot-75 ")).isEqualTo("OT-75");
+        assertThat(Viagem.normalizarPortaria("75 / 2026")).isEqualTo("75/2026");
+        assertThat(Viagem.normalizarPortaria("   ")).isNull();
+        assertThatThrownBy(() -> Viagem.normalizarPortaria("#75"))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Portaria inválida. Use números e letras, como 75 ou 75/2026.");
+    }
+
+    @Test
+    void retornoRegistradoNoMeioDaViagemLiberaOResto() {
+        Viagem viagem = viagem(List.of());
+        Instant voltou = SAIDA.plusSeconds(3 * 3600);
+
+        viagem.registrarRetorno(voltou);
+
+        assertThat(viagem.retorno()).isEqualTo(voltou);
+        assertThat(viagem.ocupa(new Periodo(voltou, RETORNO))).isFalse();
+        assertThat(viagem.situacao(voltou)).isEqualTo(SituacaoViagem.CONCLUIDA);
+        assertThat(viagem.custoCombustivel().valor()).isEqualByComparingTo("72.00");
+    }
+
+    @Test
+    void soRegistraRetornoDeViagemEmAndamento() {
+        assertThatThrownBy(() -> viagem(List.of()).registrarRetorno(SAIDA.minusSeconds(60)))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("A viagem ainda não saiu. Para desistir dela, cancele.");
+        assertThatThrownBy(() -> viagem(List.of()).registrarRetorno(RETORNO))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("A viagem já voltou.");
+    }
 }

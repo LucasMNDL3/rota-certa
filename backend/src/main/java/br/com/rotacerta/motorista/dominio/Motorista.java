@@ -6,6 +6,7 @@ import br.com.rotacerta.veiculo.dominio.CategoriaCnh;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Motorista da frota. Não tem login: quem organiza a escala é o administrador (RN01). */
@@ -20,6 +21,7 @@ public final class Motorista {
     private CategoriaCnh categoriaCnh;
     private LocalDate validadeCnh;
     private boolean ativo;
+    private UUID veiculoPreferidoId;
 
     private Motorista(UUID id, DadosMotorista dados, boolean ativo, Instant criadoEm) {
         this.id = Validar.obrigatorio(id, "id");
@@ -33,7 +35,23 @@ public final class Motorista {
     }
 
     public static Motorista reconstituir(UUID id, DadosMotorista dados, boolean ativo, Instant criadoEm) {
-        return new Motorista(id, dados, ativo, criadoEm);
+        return reconstituir(id, dados, ativo, null, criadoEm);
+    }
+
+    /** @param veiculoPreferidoId veículo que o motorista costuma usar, ou {@code null} */
+    public static Motorista reconstituir(UUID id, DadosMotorista dados, boolean ativo, UUID veiculoPreferidoId,
+                                         Instant criadoEm) {
+        Motorista motorista = new Motorista(id, dados, ativo, criadoEm);
+        motorista.veiculoPreferidoId = veiculoPreferidoId;
+        return motorista;
+    }
+
+    /**
+     * Veículo que o motorista costuma usar, sugerido ao agendar (RN33). É só uma preferência:
+     * não reserva o veículo nem impede outro motorista de usá-lo. {@code null} tira a preferência.
+     */
+    public void preferirVeiculo(UUID veiculoId) {
+        this.veiculoPreferidoId = veiculoId;
     }
 
     public void atualizar(DadosMotorista dados) {
@@ -101,6 +119,10 @@ public final class Motorista {
 
     public boolean ativo() {
         return ativo;
+    }
+
+    public Optional<UUID> veiculoPreferidoId() {
+        return Optional.ofNullable(veiculoPreferidoId);
     }
 
     public Instant criadoEm() {

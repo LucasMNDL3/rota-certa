@@ -2,6 +2,8 @@ package br.com.rotacerta.veiculo.adaptador.persistencia;
 
 import br.com.rotacerta.veiculo.dominio.CategoriaCnh;
 import br.com.rotacerta.veiculo.dominio.DadosVeiculo;
+import br.com.rotacerta.veiculo.dominio.Indisponibilidade;
+import br.com.rotacerta.veiculo.dominio.MotivoIndisponibilidade;
 import br.com.rotacerta.veiculo.dominio.TipoCombustivel;
 import br.com.rotacerta.veiculo.dominio.TipoVeiculo;
 import br.com.rotacerta.veiculo.dominio.Veiculo;
@@ -59,6 +61,17 @@ class VeiculoEntity {
     @Column(nullable = false)
     private boolean ativo;
 
+    /** Em uso fora da agenda ou em manutenção (RN30); os três campos ficam nulos quando o veículo está liberado. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "indisponivel_motivo", length = 20)
+    private MotivoIndisponibilidade indisponivelMotivo;
+
+    @Column(name = "indisponivel_desde")
+    private Instant indisponivelDesde;
+
+    @Column(name = "indisponivel_ate")
+    private Instant indisponivelAte;
+
     @Column(name = "criado_em", nullable = false)
     private Instant criadoEm;
 
@@ -85,6 +98,11 @@ class VeiculoEntity {
         entity.lugares = veiculo.lugares();
         entity.categoriaCnh = veiculo.categoriaCnh();
         entity.ativo = veiculo.ativo();
+        veiculo.indisponibilidade().ifPresent(marcada -> {
+            entity.indisponivelMotivo = marcada.motivo();
+            entity.indisponivelDesde = marcada.desde();
+            entity.indisponivelAte = marcada.ate();
+        });
         entity.criadoEm = veiculo.criadoEm();
         entity.consumos = new HashMap<>(veiculo.consumos());
         return entity;
@@ -93,6 +111,8 @@ class VeiculoEntity {
     Veiculo paraDominio() {
         DadosVeiculo dados = new DadosVeiculo(prefixo, tipo, marca, modelo, ano, placa, lugares, categoriaCnh,
                 consumos.isEmpty() ? Map.of() : new EnumMap<>(consumos));
-        return Veiculo.reconstituir(id, dados, ativo, criadoEm);
+        Indisponibilidade indisponibilidade = indisponivelMotivo == null ? null
+                : new Indisponibilidade(indisponivelMotivo, indisponivelDesde, indisponivelAte);
+        return Veiculo.reconstituir(id, dados, ativo, indisponibilidade, criadoEm);
     }
 }

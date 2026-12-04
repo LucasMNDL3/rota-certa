@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -13,6 +14,7 @@ import br.com.rotacerta.compartilhado.dominio.RegraDeNegocioException;
 import br.com.rotacerta.compartilhado.excecao.ConflitoDeAgendaException;
 import br.com.rotacerta.compartilhado.excecao.ConflitoDeAgendaException.Choque;
 import br.com.rotacerta.compartilhado.excecao.ConflitoDeAgendaException.Recurso;
+import br.com.rotacerta.compartilhado.excecao.ConflitoException;
 import br.com.rotacerta.mapa.aplicacao.ServicoDeRotas;
 import br.com.rotacerta.mapa.dominio.Coordenada;
 import br.com.rotacerta.mapa.dominio.LocalEncontrado;
@@ -31,6 +33,7 @@ import br.com.rotacerta.passageiro.dominio.Passageiro;
 import br.com.rotacerta.veiculo.aplicacao.VeiculoServico;
 import br.com.rotacerta.veiculo.dominio.CategoriaCnh;
 import br.com.rotacerta.veiculo.dominio.DadosVeiculo;
+import br.com.rotacerta.veiculo.dominio.MotivoIndisponibilidade;
 import br.com.rotacerta.veiculo.dominio.TabelaDeDesgaste;
 import br.com.rotacerta.veiculo.dominio.TipoCombustivel;
 import br.com.rotacerta.veiculo.dominio.TipoVeiculo;
@@ -252,6 +255,109 @@ class ViagemServicoTest {
                 Tuple.tuple(Recurso.PASSAGEIRO, ana.id()),
                 Tuple.tuple(Recurso.MOTORISTA, joao.id()));
         assertThat(ocupacoes.get(3).motivo()).isEqualTo("Afastado: folga em 10/12");
+    }
+
+    @Test
+    void veiculoEmManutencaoNaoEntraNaViagem() {
+        carro.marcarIndisponivel(MotivoIndisponibilidade.MANUTENCAO, AGORA, null);
+
+        assertThatThrownBy(() -> servico.agendar(comando(carro, joao, List.of(), new BigDecimal("50"))))
+                .isInstanceOfSatisfying(ConflitoDeAgendaException.class, erro -> assertThat(erro.choques())
+                        .singleElement().satisfies(choque -> {
+                            assertThat(choque.recurso()).isEqualTo(Recurso.VEICULO);
+                            assertThat(choque.mensagem())
+                                    .isEqualTo("O veículo V-01 está em manutenção desde 04/12 às 12:00.");
+                        }));
+        verify(repositorio, never()).salvar(any());
+    }
+
+    @Test
+    void manutencaoComPrevisaoAntesDaSaidaNaoAtrapalha() {
+        carro.marcarIndisponivel(MotivoIndisponibilidade.MANUTENCAO, AGORA, SAIDA);
+
+        Viagem viagem = servico.agendar(comando(carro, joao, List.of(), new BigDecimal("50")));
+
+        assertThat(viagem.veiculoId()).isEqualTo(carro.id());
+    }
+
+    @Test
+    void portariaRepetidaEhRecusada() {
+        when(repositorio.existePortaria(eq("75"), any())).thenReturn(true);
+        ViagemComando comPortaria = comandoComPortaria(" 75 ");
+
+        assertThatThrownBy(() -> servico.agendar(comPortaria))
+                .isInstanceOf(ConflitoException.class)
+                .hasMessage("Já existe uma viagem com a portaria 75.");
+        verify(repositorio, never()).salvar(any());
+    }
+
+    @Test
+    void proximaPortariaEhOMaiorNumeroMaisUm() {
+        when(repositorio.maiorPortariaNumerica()).thenReturn(Optional.of(75L));
+        assertThat(servico.proximaPortaria()).isEqualTo("76");
+
+        when(repositorio.maiorPortariaNumerica()).thenReturn(Optional.empty());
+        assertThat(servico.proximaPortaria()).isEqualTo("1");
+    }
+
+    @Test
+    void trocarVeiculoEMotoristaNaListaMantemLocaisHorariosECombustivel() {
+        Viagem existente = outraViagem(carro, joao, List.of(ana.id()), SAIDA, RETORNO);
+        when(repositorio.buscar(existente.id())).thenReturn(Optional.of(existente));
+
+        Viagem trocada = servico.trocarEscala(existente.id(), outroCarro.id(), maria.id());
+
+        assertThat(trocada.veiculoId()).isEqualTo(outroCarro.id());
+        assertThat(trocada.motoristaId()).isEqualTo(maria.id());
+        assertThat(trocada.passageiroIds()).containsExactly(ana.id());
+        assertThat(trocada.saida()).isEqualTo(SAIDA);
+        assertThat(trocada.retorno()).isEqualTo(RETORNO);
+        assertThat(trocada.percurso().distanciaKm()).isEqualByComparingTo("110");
+        assertThat(trocada.parametros().combustivel()).isEqualTo(TipoCombustivel.GASOLINA);
+        verify(servicoDeRotas, never()).calcular(anyList(), anyBoolean(), any());
+    }
+
+    @Test
+    void trocarParaVeiculoOcupadoVoltaComOChoque() {
+        Viagem existente = outraViagem(carro, joao, List.of(), SAIDA, RETORNO);
+        Viagem ocupando = outraViagem(outroCarro, maria, List.of(), SAIDA, RETORNO);
+        when(repositorio.buscar(existente.id())).thenReturn(Optional.of(existente));
+        when(repositorio.ativasQueCruzam(any())).thenReturn(List.of(existente, ocupando));
+
+        assertThatThrownBy(() -> servico.trocarEscala(existente.id(), outroCarro.id(), null))
+                .isInstanceOf(ConflitoDeAgendaException.class)
+                .hasMessage("O veículo V-02 já está em uso 10/12 das 07:00 às 12:00 (viagem para Anápolis).");
+    }
+
+    @Test
+    void registrarRetornoEncerraAViagemAgora() {
+        Viagem emAndamento = outraViagem(carro, joao, List.of(), AGORA.minusSeconds(3600), AGORA.plusSeconds(7200));
+        when(repositorio.buscar(emAndamento.id())).thenReturn(Optional.of(emAndamento));
+
+        Viagem encerrada = servico.registrarRetorno(emAndamento.id());
+
+        assertThat(encerrada.retorno()).isEqualTo(AGORA);
+        verify(repositorio).salvar(emAndamento);
+    }
+
+    @Test
+    void disponibilidadeAvisaDoVeiculoEmManutencao() {
+        carro.marcarIndisponivel(MotivoIndisponibilidade.MANUTENCAO, AGORA, null);
+        when(veiculoServico.listar(false)).thenReturn(List.of(carro, outroCarro));
+
+        List<Ocupacao> ocupacoes = servico.disponibilidade(Viagem.periodoDe(SAIDA, RETORNO), null);
+
+        assertThat(ocupacoes).singleElement().satisfies(ocupacao -> {
+            assertThat(ocupacao.recurso()).isEqualTo(Recurso.VEICULO);
+            assertThat(ocupacao.recursoId()).isEqualTo(carro.id());
+            assertThat(ocupacao.viagemId()).isNull();
+            assertThat(ocupacao.motivo()).isEqualTo("Em manutenção desde 04/12 às 12:00");
+        });
+    }
+
+    private ViagemComando comandoComPortaria(String portaria) {
+        return new ViagemComando(carro.id(), joao.id(), List.of(), SAIDA, RETORNO, "Garagem", List.of("Anápolis"),
+                true, new BigDecimal("50"), TipoCombustivel.GASOLINA, new BigDecimal("6.29"), null, portaria);
     }
 
     private static ViagemComando comando(Veiculo veiculo, Motorista motorista, List<UUID> passageiros,

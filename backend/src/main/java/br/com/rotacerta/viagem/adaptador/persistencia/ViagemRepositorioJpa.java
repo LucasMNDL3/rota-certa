@@ -43,4 +43,14 @@ class ViagemRepositorioJpa implements ViagemRepositorio {
     public List<Viagem> ativasQueCruzam(Periodo periodo) {
         return listarQueCruzam(periodo, false);
     }
+
+    @Override
+    public boolean existePortaria(String portaria, UUID ignorarId) {
+        return jpa.existsByPortariaAndIdNot(portaria, ignorarId);
+    }
+
+    @Override
+    public Optional<Long> maiorPortariaNumerica() {
+        return Optional.ofNullable(jpa.maiorPortariaNumerica());
+    }
 }

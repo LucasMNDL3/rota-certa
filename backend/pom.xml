@@ -13,7 +13,7 @@
 
     <groupId>br.com.rotacerta</groupId>
     <artifactId>rotacerta-backend</artifactId>
-    <version>1.1.0</version>
+    <version>1.2.0</version>
     <name>RotaCerta - Backend</name>
     <description>API REST da agenda de frota: viagens sem choque de horário, motoristas, passageiros e custos</description>
 

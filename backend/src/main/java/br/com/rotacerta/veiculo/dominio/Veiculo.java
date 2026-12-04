@@ -1,5 +1,6 @@
 package br.com.rotacerta.veiculo.dominio;
 
+import br.com.rotacerta.compartilhado.dominio.Periodo;
 import br.com.rotacerta.compartilhado.dominio.RegraDeNegocioException;
 import br.com.rotacerta.compartilhado.dominio.Validar;
 import java.math.BigDecimal;
@@ -9,6 +10,7 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -44,6 +46,7 @@ public final class Veiculo {
     private CategoriaCnh categoriaCnh;
     private Map<TipoCombustivel, BigDecimal> consumos;
     private boolean ativo;
+    private Indisponibilidade indisponibilidade;
 
     private Veiculo(UUID id, DadosVeiculo dados, boolean ativo, Instant criadoEm) {
         this.id = Validar.obrigatorio(id, "id");
@@ -57,11 +60,48 @@ public final class Veiculo {
     }
 
     public static Veiculo reconstituir(UUID id, DadosVeiculo dados, boolean ativo, Instant criadoEm) {
-        return new Veiculo(id, dados, ativo, criadoEm);
+        return reconstituir(id, dados, ativo, null, criadoEm);
+    }
+
+    /** @param indisponibilidade marcada à mão, ou {@code null} */
+    public static Veiculo reconstituir(UUID id, DadosVeiculo dados, boolean ativo,
+                                       Indisponibilidade indisponibilidade, Instant criadoEm) {
+        Veiculo veiculo = new Veiculo(id, dados, ativo, criadoEm);
+        veiculo.indisponibilidade = indisponibilidade;
+        return veiculo;
     }
 
     public void atualizar(DadosVeiculo dados) {
         aplicar(dados);
+    }
+
+    /**
+     * Tira o veículo da escala a partir de agora: em uso sem viagem marcada ou em manutenção (RN30).
+     * Trocar só a previsão mantém o início; trocar o motivo começa de novo agora.
+     *
+     * @param previsao quando deve voltar a ficar disponível; {@code null} = até ser liberado
+     */
+    public void marcarIndisponivel(MotivoIndisponibilidade motivo, Instant agora, Instant previsao) {
+        garantirAtivo();
+        Validar.obrigatorio(motivo, "motivo");
+        Validar.obrigatorio(agora, "agora");
+        if (previsao != null && !previsao.isAfter(agora)) {
+            throw new RegraDeNegocioException("A previsão de liberação deve ser depois de agora.");
+        }
+        boolean mesmoMotivo = indisponibilidade != null && indisponibilidade.motivo() == motivo
+                && indisponibilidade.vigenteEm(agora);
+        Instant desde = mesmoMotivo ? indisponibilidade.desde() : agora;
+        this.indisponibilidade = new Indisponibilidade(motivo, desde, previsao);
+    }
+
+    /** Volta para a escala: a situação passa a vir só da agenda. */
+    public void liberar() {
+        this.indisponibilidade = null;
+    }
+
+    /** Indisponibilidade marcada à mão que cruza o período, se houver. */
+    public Optional<Indisponibilidade> indisponivelDurante(Periodo periodo) {
+        return indisponibilidade().filter(marcada -> marcada.cruzaCom(periodo));
     }
 
     /** Veículos não são apagados porque viagens antigas fazem referência a eles. Desativado, sai da escala. */
@@ -219,6 +259,11 @@ public final class Veiculo {
 
     public boolean ativo() {
         return ativo;
+    }
+
+    /** A indisponibilidade marcada à mão, mesmo que a previsão de liberação já tenha passado. */
+    public Optional<Indisponibilidade> indisponibilidade() {
+        return Optional.ofNullable(indisponibilidade);
     }
 
     public Instant criadoEm() {
