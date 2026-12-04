@@ -5,6 +5,7 @@ import br.com.rotacerta.compartilhado.dominio.RegraDeNegocioException;
 import br.com.rotacerta.compartilhado.excecao.ConflitoDeAgendaException;
 import br.com.rotacerta.compartilhado.excecao.ConflitoDeAgendaException.Choque;
 import br.com.rotacerta.compartilhado.excecao.ConflitoDeAgendaException.Recurso;
+import br.com.rotacerta.compartilhado.excecao.ConflitoException;
 import br.com.rotacerta.compartilhado.excecao.RecursoNaoEncontradoException;
 import br.com.rotacerta.mapa.aplicacao.ServicoDeRotas;
 import br.com.rotacerta.mapa.dominio.LocalEncontrado;
@@ -37,8 +38,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Casos de uso de viagens (RF06 a RF11, RF15): agendar, alterar, cancelar, excluir, simular o custo
- * e consultar a disponibilidade da agenda.
+ * Casos de uso de viagens (RF06 a RF11, RF15, RF17, RF21): agendar, alterar, trocar veículo ou motorista,
+ * registrar o retorno, cancelar, excluir, simular o custo e consultar a disponibilidade da agenda.
  *
  * <p>Toda gravação passa por {@link #garantirEscalaValida}, que confere as regras que dependem de outros
  * cadastros e das outras viagens. O banco repete as regras de veículo e motorista com restrições de exclusão,
@@ -90,6 +91,7 @@ public class ViagemServico {
         Veiculo veiculo = veiculoServico.buscar(comando.veiculoId());
         Viagem viagem = Viagem.agendar(comando.dados(), percurso(comando, veiculo, null),
                 parametros(comando, veiculo), relogio.instant());
+        garantirPortariaLivre(viagem);
         garantirEscalaValida(viagem, veiculo);
         return repositorio.salvar(viagem);
     }
@@ -101,8 +103,33 @@ public class ViagemServico {
         Veiculo veiculo = veiculoServico.buscar(comando.veiculoId());
         Percurso atual = viagem.veiculoId().equals(veiculo.id()) ? viagem.percurso() : null;
         viagem.alterar(comando.dados(), percurso(comando, veiculo, atual), parametros(comando, veiculo));
+        garantirPortariaLivre(viagem);
         garantirEscalaValida(viagem, veiculo);
         return repositorio.salvar(viagem);
+    }
+
+    /**
+     * Troca o veículo e/ou o motorista sem abrir o formulário, direto na lista de portarias (RF17).
+     * Passa pelas mesmas regras de uma edição; {@code null} mantém o que já estava.
+     */
+    @Transactional
+    public Viagem trocarEscala(UUID viagemId, UUID veiculoId, UUID motoristaId) {
+        Viagem viagem = buscar(viagemId);
+        return alterar(viagemId, ViagemComando.trocandoEscala(viagem, veiculoId, motoristaId));
+    }
+
+    /** O veículo voltou antes do previsto: encerra a viagem agora e libera a agenda (RN32). */
+    @Transactional
+    public Viagem registrarRetorno(UUID viagemId) {
+        Viagem viagem = buscar(viagemId);
+        viagem.registrarRetorno(relogio.instant());
+        return repositorio.salvar(viagem);
+    }
+
+    /** Próximo número de portaria: o maior número já usado mais um, ou 1 na primeira viagem (RN29). */
+    @Transactional(readOnly = true)
+    public String proximaPortaria() {
+        return String.valueOf(repositorio.maiorPortariaNumerica().orElse(0L) + 1);
     }
 
     @Transactional
@@ -142,7 +169,8 @@ public class ViagemServico {
     }
 
     /**
-     * Quem está ocupado no período: veículos, motoristas e passageiros em outras viagens, e motoristas afastados.
+     * Quem está ocupado no período: veículos, motoristas e passageiros em outras viagens, motoristas afastados
+     * e veículos marcados como em uso ou em manutenção (RN30).
      *
      * @param ignorarViagemId a própria viagem, quando ela está sendo editada
      */
@@ -161,13 +189,18 @@ public class ViagemServico {
             ocupacoes.add(new Ocupacao(Recurso.MOTORISTA, afastamento.motoristaId(), null,
                     "Afastado: " + afastamento.descrever()));
         }
+        for (Veiculo veiculo : veiculoServico.listar(false)) {
+            veiculo.indisponivelDurante(periodo).ifPresent(marcada -> ocupacoes.add(new Ocupacao(
+                    Recurso.VEICULO, veiculo.id(), null, capitalizar(marcada.descrever(fuso)))));
+        }
         return ocupacoes;
     }
 
     /**
      * Regras que dependem de outros cadastros e da agenda:
-     * cadastros ativos (RN05), CNH (RN11, RN12), lotação (RN03), afastamento (RN13) e choque de horário
-     * do veículo, do motorista e dos passageiros (RN20 a RN22). Os choques são reunidos numa resposta só.
+     * cadastros ativos (RN05), CNH (RN11, RN12), lotação (RN03), veículo em uso ou em manutenção (RN30),
+     * afastamento (RN13) e choque de horário do veículo, do motorista e dos passageiros (RN20 a RN22).
+     * Os choques são reunidos numa resposta só.
      */
     private void garantirEscalaValida(Viagem viagem, Veiculo veiculo) {
         veiculo.garantirAtivo();
@@ -179,6 +212,9 @@ public class ViagemServico {
         veiculo.garantirLugaresPara(passageiros.size());
 
         List<Choque> choques = new ArrayList<>();
+        veiculo.indisponivelDurante(viagem.periodo()).ifPresent(marcada -> choques.add(new Choque(
+                Recurso.VEICULO, veiculo.id(), null,
+                "O veículo %s está %s.".formatted(veiculo.prefixo(), marcada.descrever(fuso)))));
         for (Afastamento afastamento : afastamentoServico.doMotoristaQueCruzam(motorista.id(), viagem.periodo())) {
             choques.add(new Choque(Recurso.MOTORISTA, motorista.id(), null,
                     "%s está afastado nesse período (%s).".formatted(motorista.nome(), afastamento.descrever())));
@@ -210,6 +246,17 @@ public class ViagemServico {
         if (!choques.isEmpty()) {
             throw new ConflitoDeAgendaException(choques);
         }
+    }
+
+    /** Duas viagens não têm a mesma portaria (RN29). */
+    private void garantirPortariaLivre(Viagem viagem) {
+        if (viagem.portaria() != null && repositorio.existePortaria(viagem.portaria(), viagem.id())) {
+            throw new ConflitoException("Já existe uma viagem com a portaria " + viagem.portaria() + ".");
+        }
+    }
+
+    private static String capitalizar(String texto) {
+        return texto.isEmpty() ? texto : Character.toUpperCase(texto.charAt(0)) + texto.substring(1);
     }
 
     private List<Viagem> outrasQueOcupam(Periodo periodo, UUID ignorarViagemId) {

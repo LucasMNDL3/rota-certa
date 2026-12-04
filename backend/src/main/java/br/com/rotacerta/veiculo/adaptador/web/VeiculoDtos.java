@@ -2,6 +2,8 @@ package br.com.rotacerta.veiculo.adaptador.web;
 
 import br.com.rotacerta.veiculo.dominio.CategoriaCnh;
 import br.com.rotacerta.veiculo.dominio.DadosVeiculo;
+import br.com.rotacerta.veiculo.dominio.Indisponibilidade;
+import br.com.rotacerta.veiculo.dominio.MotivoIndisponibilidade;
 import br.com.rotacerta.veiculo.dominio.TabelaDeDesgaste;
 import br.com.rotacerta.veiculo.dominio.TipoCombustivel;
 import br.com.rotacerta.veiculo.dominio.TipoVeiculo;
@@ -16,6 +18,7 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 
@@ -62,13 +65,41 @@ final class VeiculoDtos {
             Map<TipoCombustivel, BigDecimal> consumos,
             @Schema(description = "Média de desgaste por km do tipo do veículo")
             BigDecimal custoDesgastePorKm,
-            boolean ativo) {
+            boolean ativo,
+            @Schema(description = "Em uso fora da agenda ou em manutenção, marcado à mão; nulo quando liberado "
+                    + "ou quando a previsão de liberação já passou")
+            IndisponibilidadeResponse indisponibilidade) {
 
-        static VeiculoResponse de(Veiculo veiculo, TabelaDeDesgaste tabela) {
+        static VeiculoResponse de(Veiculo veiculo, TabelaDeDesgaste tabela, Instant agora) {
+            IndisponibilidadeResponse indisponibilidade = veiculo.indisponibilidade()
+                    .filter(marcada -> marcada.vigenteEm(agora))
+                    .map(IndisponibilidadeResponse::de)
+                    .orElse(null);
             return new VeiculoResponse(veiculo.id(), veiculo.prefixo(), veiculo.tipo(), veiculo.marca(),
                     veiculo.modelo(), veiculo.ano(), veiculo.placa(), veiculo.lugares(), veiculo.categoriaCnh(),
                     veiculo.consumos(),
-                    tabela.porKm(veiculo.tipo()), veiculo.ativo());
+                    tabela.porKm(veiculo.tipo()), veiculo.ativo(), indisponibilidade);
         }
+    }
+
+    record IndisponibilidadeResponse(
+            MotivoIndisponibilidade motivo,
+            Instant desde,
+            @Schema(description = "Previsão de liberação; nula = até ser liberado à mão") Instant ate) {
+
+        static IndisponibilidadeResponse de(Indisponibilidade indisponibilidade) {
+            return new IndisponibilidadeResponse(indisponibilidade.motivo(), indisponibilidade.desde(),
+                    indisponibilidade.ate());
+        }
+    }
+
+    /**
+     * @param motivo   {@code null} libera o veículo
+     * @param previsao quando deve voltar a ficar disponível; {@code null} = até ser liberado
+     */
+    record SituacaoRequest(
+            @Schema(description = "EM_USO ou MANUTENCAO; vazio para liberar o veículo") MotivoIndisponibilidade motivo,
+            @Schema(description = "Previsão de liberação (ISO-8601 em UTC), opcional", example = "2026-12-06T21:00:00Z")
+            Instant previsao) {
     }
 }

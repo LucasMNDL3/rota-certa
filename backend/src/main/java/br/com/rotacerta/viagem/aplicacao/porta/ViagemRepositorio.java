@@ -20,4 +20,10 @@ public interface ViagemRepositorio {
 
     /** Viagens não canceladas com algum instante dentro do período: as que ocupam a agenda. */
     List<Viagem> ativasQueCruzam(Periodo periodo);
+
+    /** @param portaria já normalizada; {@code ignorarId} é a própria viagem, numa edição */
+    boolean existePortaria(String portaria, UUID ignorarId);
+
+    /** Maior portaria só com números (ex.: 75), canceladas incluídas; vazio se nenhuma for numérica. */
+    Optional<Long> maiorPortariaNumerica();
 }

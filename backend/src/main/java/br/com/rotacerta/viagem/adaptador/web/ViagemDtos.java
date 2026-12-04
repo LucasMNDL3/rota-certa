@@ -60,13 +60,22 @@ final class ViagemDtos {
             @NotNull(message = "Informe o preço do litro.")
             @DecimalMin(value = "0.0", inclusive = false, message = "O preço deve ser maior que zero.")
             @DecimalMax(value = "50", message = "No máximo R$ 50 por litro.") BigDecimal precoLitro,
-            @Size(max = 500) String observacao) {
+            @Size(max = 500) String observacao,
+            @Schema(description = "Número do documento que autoriza a viagem; único quando informado", example = "75")
+            @Size(max = 20, message = "A portaria aceita no máximo 20 caracteres.") String portaria) {
 
         ViagemComando paraComando() {
             return new ViagemComando(veiculoId, motoristaId, passageiroIds == null ? List.of() : passageiroIds,
                     saida, retorno, origem, destinos, retornaAOrigem == null || retornaAOrigem, distanciaKm,
-                    combustivel, precoLitro, observacao);
+                    combustivel, precoLitro, observacao, portaria);
         }
+    }
+
+    /** Troca feita direto na lista de portarias; o que vier nulo continua como está. */
+    record EscalaRequest(UUID veiculoId, UUID motoristaId) {
+    }
+
+    record ProximaPortariaResponse(@Schema(example = "76") String portaria) {
     }
 
     record CancelamentoRequest(@Size(max = 300) String motivo) {
@@ -135,6 +144,7 @@ final class ViagemDtos {
 
     record ViagemResponse(
             UUID id,
+            @Schema(description = "Número do documento que autoriza a viagem, quando informado") String portaria,
             SituacaoViagem situacao,
             Instant saida,
             Instant retorno,
@@ -164,6 +174,7 @@ final class ViagemDtos {
             Viagem viagem = detalhe.viagem();
             return new ViagemResponse(
                     viagem.id(),
+                    viagem.portaria(),
                     detalhe.situacao(),
                     viagem.saida(),
                     viagem.retorno(),

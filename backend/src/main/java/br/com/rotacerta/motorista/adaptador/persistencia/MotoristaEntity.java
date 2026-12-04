@@ -36,6 +36,9 @@ class MotoristaEntity {
     @Column(nullable = false)
     private boolean ativo;
 
+    @Column(name = "veiculo_preferido_id")
+    private UUID veiculoPreferidoId;
+
     @Column(name = "criado_em", nullable = false)
     private Instant criadoEm;
 
@@ -51,12 +54,13 @@ class MotoristaEntity {
         entity.categoriaCnh = motorista.categoriaCnh();
         entity.validadeCnh = motorista.validadeCnh();
         entity.ativo = motorista.ativo();
+        entity.veiculoPreferidoId = motorista.veiculoPreferidoId().orElse(null);
         entity.criadoEm = motorista.criadoEm();
         return entity;
     }
 
     Motorista paraDominio() {
         return Motorista.reconstituir(id, new DadosMotorista(nome, telefone, categoriaCnh, validadeCnh), ativo,
-                criadoEm);
+                veiculoPreferidoId, criadoEm);
     }
 }

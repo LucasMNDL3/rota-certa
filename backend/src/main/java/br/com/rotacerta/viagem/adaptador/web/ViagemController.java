@@ -1,7 +1,9 @@
 package br.com.rotacerta.viagem.adaptador.web;
 
 import br.com.rotacerta.viagem.adaptador.web.ViagemDtos.CancelamentoRequest;
+import br.com.rotacerta.viagem.adaptador.web.ViagemDtos.EscalaRequest;
 import br.com.rotacerta.viagem.adaptador.web.ViagemDtos.OcupacaoResponse;
+import br.com.rotacerta.viagem.adaptador.web.ViagemDtos.ProximaPortariaResponse;
 import br.com.rotacerta.viagem.adaptador.web.ViagemDtos.ViagemRequest;
 import br.com.rotacerta.viagem.adaptador.web.ViagemDtos.ViagemResponse;
 import br.com.rotacerta.viagem.aplicacao.ConsultaDeViagens;
@@ -21,6 +23,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -68,6 +71,13 @@ class ViagemController {
                 .map(OcupacaoResponse::de).toList();
     }
 
+    @GetMapping("/proxima-portaria")
+    @Operation(summary = "Sugere o número da próxima portaria",
+            description = "O maior número de portaria já usado mais um. Portarias com letras ou barra ficam de fora.")
+    ProximaPortariaResponse proximaPortaria() {
+        return new ProximaPortariaResponse(servico.proximaPortaria());
+    }
+
     @PostMapping("/simulacao")
     @Operation(summary = "Calcula percurso e custo sem salvar",
             description = "Não confere a agenda: os choques de horário aparecem ao salvar ou na disponibilidade.")
@@ -94,6 +104,22 @@ class ViagemController {
     @Operation(summary = "Altera uma viagem", description = "Recalcula o custo e confere a agenda de novo.")
     ViagemResponse alterar(@PathVariable UUID id, @Valid @RequestBody ViagemRequest requisicao) {
         return ViagemResponse.de(consulta.detalhar(servico.alterar(id, requisicao.paraComando())));
+    }
+
+    @PatchMapping("/{id}/escala")
+    @Operation(summary = "Troca o veículo e/ou o motorista da viagem",
+            description = "Mantém locais, horários, combustível e preço, e confere a agenda de novo. "
+                    + "Recusada com 409 e a lista `choques` como numa edição.")
+    ViagemResponse trocarEscala(@PathVariable UUID id, @RequestBody EscalaRequest requisicao) {
+        return ViagemResponse.de(consulta.detalhar(
+                servico.trocarEscala(id, requisicao.veiculoId(), requisicao.motoristaId())));
+    }
+
+    @PostMapping("/{id}/retorno")
+    @Operation(summary = "Registra que o veículo voltou agora",
+            description = "Só para viagem em andamento: o retorno passa a ser agora e o horário seguinte fica livre.")
+    ViagemResponse registrarRetorno(@PathVariable UUID id) {
+        return ViagemResponse.de(consulta.detalhar(servico.registrarRetorno(id)));
     }
 
     @PostMapping("/{id}/cancelamento")

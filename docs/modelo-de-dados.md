@@ -14,6 +14,7 @@ O esquema é criado e evoluído exclusivamente por migrações Flyway em [`backe
 erDiagram
     VEICULO ||--|{ VEICULO_CONSUMO : "consome"
     VEICULO ||--o{ VIAGEM : "faz"
+    VEICULO |o--o{ MOTORISTA : "é o preferido de"
     MOTORISTA ||--o{ VIAGEM : "dirige"
     MOTORISTA ||--o{ AFASTAMENTO : "fica fora em"
     VIAGEM ||--|{ VIAGEM_DESTINO : "passa por"
@@ -39,6 +40,9 @@ erDiagram
         int lugares
         varchar cnh_categoria "B | C | D | E"
         boolean ativo
+        varchar indisponivel_motivo "EM_USO | MANUTENCAO"
+        timestamptz indisponivel_desde
+        timestamptz indisponivel_ate
         timestamptz criado_em
     }
     VEICULO_CONSUMO {
@@ -53,6 +57,7 @@ erDiagram
         varchar cnh_categoria
         date cnh_validade
         boolean ativo
+        uuid veiculo_preferido_id FK
         timestamptz criado_em
     }
     AFASTAMENTO {
@@ -134,6 +139,7 @@ A única conta do sistema, criada e atualizada na inicialização a partir do `.
 | `cnh_categoria` | `varchar(2)` | `B`, `C`, `D` ou `E`; com mais de 8 lugares, `D` ou `E` (`check`, RN11) |
 | `placa` | `varchar(7)` | Opcional, padrão antigo ou Mercosul, sem hífen |
 | `ativo` | `boolean` | Veículos não são apagados (RN05) |
+| `indisponivel_motivo`, `indisponivel_desde`, `indisponivel_ate` | `varchar(20)`, `timestamptz` | Em uso fora da agenda ou em manutenção, marcado à mão (RN30). Motivo e início andam juntos (`check`); a previsão de volta é opcional e depois do início |
 | `veiculo_consumo.km_por_litro` | `numeric(6,2)` | De 1 a 100 (RN04) |
 
 ### `motorista`
@@ -142,6 +148,7 @@ A única conta do sistema, criada e atualizada na inicialização a partir do `.
 |---|---|---|
 | `cnh_categoria` | `varchar(2)` | `A`, `B`, `C`, `D`, `E`, `AB`, `AC`, `AD` ou `AE` |
 | `cnh_validade` | `date` | Precisa valer até o último dia de cada viagem (RN12) |
+| `veiculo_preferido_id` | `uuid` | Opcional; `on delete set null`. Só uma sugestão ao agendar (RN33) |
 
 ### `afastamento`
 
@@ -161,6 +168,7 @@ A única conta do sistema, criada e atualizada na inicialização a partir do `.
 
 | Coluna | Tipo | Regra |
 |---|---|---|
+| `portaria` | `varchar(20)` | Opcional, em maiúsculas (`check`); índice único parcial `uk_viagem_portaria` (`where portaria is not null`, RN29) |
 | `saida`, `retorno` | `timestamptz` | `retorno > saida` (`check`); no máximo 31 dias (domínio, RN18) |
 | `origem_*`, `viagem_destino.*` | | Local de saída e destinos; coordenadas só quando a rota veio do mapa |
 | `viagem_destino.ordem` | `integer` | Ordem da visita, de 0 a 9 (RN17) |

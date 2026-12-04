@@ -5,6 +5,7 @@ import br.com.rotacerta.motorista.dominio.DadosMotorista;
 import br.com.rotacerta.motorista.dominio.Motorista;
 import br.com.rotacerta.veiculo.dominio.CategoriaCnh;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -13,6 +14,7 @@ import jakarta.validation.constraints.Size;
 import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -41,26 +43,40 @@ class MotoristaController {
     @GetMapping
     @Operation(summary = "Lista os motoristas, ordenados pelo nome")
     List<MotoristaResponse> listar(@RequestParam(defaultValue = "false") boolean incluirInativos) {
-        return servico.listar(incluirInativos).stream().map(MotoristaResponse::de).toList();
+        Map<UUID, UUID> maisUsados = servico.veiculosMaisUsados();
+        return servico.listar(incluirInativos).stream()
+                .map(motorista -> MotoristaResponse.de(motorista, maisUsados.get(motorista.id())))
+                .toList();
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Busca um motorista")
     MotoristaResponse buscar(@PathVariable UUID id) {
-        return MotoristaResponse.de(servico.buscar(id));
+        return resposta(servico.buscar(id));
     }
 
     @PostMapping
     @Operation(summary = "Cadastra um motorista")
     ResponseEntity<MotoristaResponse> cadastrar(@Valid @RequestBody MotoristaRequest requisicao) {
-        MotoristaResponse criado = MotoristaResponse.de(servico.cadastrar(requisicao.paraDominio()));
+        MotoristaResponse criado = resposta(servico.cadastrar(requisicao.paraDominio()));
         return ResponseEntity.created(URI.create("/api/motoristas/" + criado.id())).body(criado);
     }
 
     @PutMapping("/{id}")
     @Operation(summary = "Atualiza um motorista")
     MotoristaResponse atualizar(@PathVariable UUID id, @Valid @RequestBody MotoristaRequest requisicao) {
-        return MotoristaResponse.de(servico.atualizar(id, requisicao.paraDominio()));
+        return resposta(servico.atualizar(id, requisicao.paraDominio()));
+    }
+
+    @PutMapping("/{id}/veiculo-preferido")
+    @Operation(summary = "Define o veículo que o motorista costuma usar",
+            description = "É só uma sugestão ao agendar: não reserva o veículo. Envie `veiculoId` nulo para tirar.")
+    MotoristaResponse definirVeiculoPreferido(@PathVariable UUID id, @RequestBody VeiculoPreferidoRequest requisicao) {
+        return resposta(servico.definirVeiculoPreferido(id, requisicao.veiculoId()));
+    }
+
+    private MotoristaResponse resposta(Motorista motorista) {
+        return MotoristaResponse.de(motorista, servico.veiculosMaisUsados().get(motorista.id()));
     }
 
     @DeleteMapping("/{id}")
@@ -74,7 +90,7 @@ class MotoristaController {
     @PostMapping("/{id}/reativacao")
     @Operation(summary = "Reativa um motorista desativado")
     MotoristaResponse reativar(@PathVariable UUID id) {
-        return MotoristaResponse.de(servico.reativar(id));
+        return resposta(servico.reativar(id));
     }
 
     record MotoristaRequest(
@@ -88,12 +104,20 @@ class MotoristaController {
         }
     }
 
-    record MotoristaResponse(UUID id, String nome, String telefone, CategoriaCnh categoriaCnh, LocalDate validadeCnh,
-                             boolean ativo) {
+    record VeiculoPreferidoRequest(@Schema(description = "Veículo ativo; nulo tira a preferência") UUID veiculoId) {
+    }
 
-        static MotoristaResponse de(Motorista motorista) {
+    record MotoristaResponse(
+            UUID id, String nome, String telefone, CategoriaCnh categoriaCnh, LocalDate validadeCnh, boolean ativo,
+            @Schema(description = "Veículo que o motorista costuma usar, escolhido pelo administrador")
+            UUID veiculoPreferidoId,
+            @Schema(description = "Veículo ativo com mais viagens do motorista nos últimos 90 dias")
+            UUID veiculoMaisUsadoId) {
+
+        static MotoristaResponse de(Motorista motorista, UUID veiculoMaisUsadoId) {
             return new MotoristaResponse(motorista.id(), motorista.nome(), motorista.telefone(),
-                    motorista.categoriaCnh(), motorista.validadeCnh(), motorista.ativo());
+                    motorista.categoriaCnh(), motorista.validadeCnh(), motorista.ativo(),
+                    motorista.veiculoPreferidoId().orElse(null), veiculoMaisUsadoId);
         }
     }
 }

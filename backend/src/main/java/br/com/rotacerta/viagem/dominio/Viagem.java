@@ -8,8 +8,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * Viagem da frota: um veículo, um motorista e os passageiros, saindo de um local, passando pelos destinos
@@ -22,6 +24,10 @@ public final class Viagem {
 
     static final Duration DURACAO_MAXIMA = Duration.ofDays(31);
     static final int MAXIMO_PASSAGEIROS = 60;
+    static final int TAMANHO_MAXIMO_PORTARIA = 20;
+
+    /** Letras, números, barra, ponto e hífen; começa com letra ou número (ex.: 75, 75/2026, OT-75). */
+    private static final Pattern PADRAO_PORTARIA = Pattern.compile("^[A-Z0-9][A-Z0-9/.-]*$");
 
     private final UUID id;
     private final Instant criadaEm;
@@ -30,6 +36,7 @@ public final class Viagem {
     private List<UUID> passageiroIds;
     private Periodo periodo;
     private String observacao;
+    private String portaria;
     private Percurso percurso;
     private ParametrosDeCusto parametros;
     private CustoCombustivel custoCombustivel;
@@ -70,6 +77,24 @@ public final class Viagem {
     public void alterar(DadosViagem dados, Percurso novoPercurso, ParametrosDeCusto novosParametros) {
         garantirNaoCancelada();
         aplicar(dados, novoPercurso, novosParametros);
+    }
+
+    /**
+     * O veículo voltou antes do previsto: o retorno passa a ser agora e libera a agenda (RN32).
+     * O custo não muda, porque a distância é a da viagem planejada.
+     */
+    public void registrarRetorno(Instant agora) {
+        garantirNaoCancelada();
+        Validar.obrigatorio(agora, "agora");
+        if (!periodo.contem(agora)) {
+            throw new RegraDeNegocioException(agora.isBefore(periodo.inicio())
+                    ? "A viagem ainda não saiu. Para desistir dela, cancele."
+                    : "A viagem já voltou.");
+        }
+        if (!agora.isAfter(periodo.inicio())) {
+            throw new RegraDeNegocioException("A viagem acabou de sair. Para desistir dela, cancele.");
+        }
+        this.periodo = new Periodo(periodo.inicio(), agora);
     }
 
     /** Cancelada, a viagem continua no histórico mas libera veículo, motorista e passageiros (RN24). */
@@ -140,6 +165,20 @@ public final class Viagem {
         this.passageiroIds = validarPassageiros(dados.passageiroIds());
         this.periodo = periodoDe(dados.saida(), dados.retorno());
         this.observacao = Validar.textoOpcional(dados.observacao(), "observação", 500);
+        this.portaria = normalizarPortaria(dados.portaria());
+    }
+
+    /** Portarias são guardadas em maiúsculas e sem espaços: " 75/2026 " e "75/2026" são a mesma (RN29). */
+    public static String normalizarPortaria(String portaria) {
+        String texto = Validar.textoOpcional(portaria, "portaria", TAMANHO_MAXIMO_PORTARIA);
+        if (texto == null) {
+            return null;
+        }
+        String normalizada = texto.replaceAll("\\s+", "").toUpperCase(Locale.ROOT);
+        if (!PADRAO_PORTARIA.matcher(normalizada).matches()) {
+            throw new RegraDeNegocioException("Portaria inválida. Use números e letras, como 75 ou 75/2026.");
+        }
+        return normalizada;
     }
 
     private static List<UUID> validarPassageiros(List<UUID> ids) {
@@ -192,6 +231,10 @@ public final class Viagem {
 
     public String observacao() {
         return observacao;
+    }
+
+    public String portaria() {
+        return portaria;
     }
 
     public Percurso percurso() {

@@ -42,7 +42,8 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
             "ex_viagem_motorista_sem_choque", "O motorista já tem uma viagem nesse horário.",
             "ex_afastamento_sem_sobreposicao", "O motorista já tem um afastamento nesse período.",
             "uk_veiculo_prefixo", "Já existe um veículo com esse prefixo.",
-            "uk_passageiro_documento", "Já existe um passageiro com esse documento.");
+            "uk_passageiro_documento", "Já existe um passageiro com esse documento.",
+            "uk_viagem_portaria", "Já existe uma viagem com essa portaria.");
 
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(

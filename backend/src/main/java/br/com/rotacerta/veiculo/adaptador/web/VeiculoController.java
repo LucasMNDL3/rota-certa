@@ -1,5 +1,6 @@
 package br.com.rotacerta.veiculo.adaptador.web;
 
+import br.com.rotacerta.veiculo.adaptador.web.VeiculoDtos.SituacaoRequest;
 import br.com.rotacerta.veiculo.adaptador.web.VeiculoDtos.VeiculoRequest;
 import br.com.rotacerta.veiculo.adaptador.web.VeiculoDtos.VeiculoResponse;
 import br.com.rotacerta.veiculo.aplicacao.VeiculoServico;
@@ -9,6 +10,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -31,14 +33,16 @@ class VeiculoController {
 
     private final VeiculoServico servico;
     private final TabelaDeDesgaste tabelaDeDesgaste;
+    private final Clock relogio;
 
-    VeiculoController(VeiculoServico servico, TabelaDeDesgaste tabelaDeDesgaste) {
+    VeiculoController(VeiculoServico servico, TabelaDeDesgaste tabelaDeDesgaste, Clock relogio) {
         this.servico = servico;
         this.tabelaDeDesgaste = tabelaDeDesgaste;
+        this.relogio = relogio;
     }
 
     private VeiculoResponse resposta(Veiculo veiculo) {
-        return VeiculoResponse.de(veiculo, tabelaDeDesgaste);
+        return VeiculoResponse.de(veiculo, tabelaDeDesgaste, relogio.instant());
     }
 
     @GetMapping
@@ -77,5 +81,13 @@ class VeiculoController {
     @Operation(summary = "Reativa um veículo desativado")
     VeiculoResponse reativar(@PathVariable UUID id) {
         return resposta(servico.reativar(id));
+    }
+
+    @PutMapping("/{id}/situacao")
+    @Operation(summary = "Marca o veículo como em uso fora da agenda ou em manutenção, ou o libera",
+            description = "Enquanto marcado, o veículo não entra em viagem que cruze o período, que vai de agora "
+                    + "até a previsão de liberação (ou até ser liberado). Sem motivo, o veículo é liberado.")
+    VeiculoResponse alterarSituacao(@PathVariable UUID id, @RequestBody SituacaoRequest requisicao) {
+        return resposta(servico.alterarSituacao(id, requisicao.motivo(), requisicao.previsao()));
     }
 }

@@ -28,9 +28,11 @@ A documentação interativa completa fica no Swagger UI, em `http://localhost:80
 | `GET` `POST` | `/api/veiculos` | Lista (`?incluirInativos=true`) ou cadastra veículos |
 | `GET` `PUT` `DELETE` | `/api/veiculos/{id}` | Busca, atualiza ou desativa |
 | `POST` | `/api/veiculos/{id}/reativacao` | Reativa |
+| `PUT` | `/api/veiculos/{id}/situacao` | Marca em uso fora da agenda ou em manutenção, com previsão opcional; sem `motivo`, libera |
 | `GET` `POST` | `/api/motoristas` | Lista ou cadastra motoristas |
 | `GET` `PUT` `DELETE` | `/api/motoristas/{id}` | Busca, atualiza ou desativa |
 | `POST` | `/api/motoristas/{id}/reativacao` | Reativa |
+| `PUT` | `/api/motoristas/{id}/veiculo-preferido` | Define ou tira (`veiculoId` nulo) o veículo preferido |
 | `GET` `POST` | `/api/motoristas/{id}/afastamentos` | Afastamentos do motorista |
 | `PUT` `DELETE` | `/api/motoristas/{id}/afastamentos/{afastamentoId}` | Atualiza ou exclui |
 | `GET` | `/api/afastamentos?de=&ate=` | Afastamentos de todos os motoristas no período (agenda) |
@@ -40,8 +42,11 @@ A documentação interativa completa fica no Swagger UI, em `http://localhost:80
 | `GET` | `/api/viagens?de=&ate=` | Viagens com algum horário no período. Filtros: `veiculoId`, `motoristaId`, `passageiroId`, `incluirCanceladas` |
 | `POST` | `/api/viagens` | Agenda uma viagem (`409` com `choques` se houver conflito) |
 | `POST` | `/api/viagens/simulacao` | Calcula percurso e custo sem salvar |
-| `GET` | `/api/viagens/disponibilidade?saida=&retorno=&ignorar=` | Quem está ocupado no horário, e por quê |
+| `GET` | `/api/viagens/disponibilidade?saida=&retorno=&ignorar=` | Quem está ocupado no horário, e por quê (inclui veículos em uso ou em manutenção) |
+| `GET` | `/api/viagens/proxima-portaria` | Sugere o próximo número de portaria |
 | `GET` `PUT` `DELETE` | `/api/viagens/{id}` | Busca, altera ou exclui |
+| `PATCH` | `/api/viagens/{id}/escala` | Troca o veículo e/ou o motorista, mantendo o resto (`409` com `choques` se houver conflito) |
+| `POST` | `/api/viagens/{id}/retorno` | Registra que o veículo voltou agora (só viagem em andamento) |
 | `POST` | `/api/viagens/{id}/cancelamento` | Cancela e libera o horário |
 | `GET` `POST` | `/api/viagens/{id}/despesas` | Despesas da viagem |
 | `PUT` `DELETE` | `/api/viagens/{id}/despesas/{despesaId}` | Atualiza ou exclui |
@@ -168,3 +173,56 @@ Se o motorista já estiver escalado no período, a resposta é `409` com as viag
 | `409` | Choque de horário (`choques`), prefixo ou documento repetido, afastamento sobreposto |
 | `422` | Regra de negócio: CNH, lotação, cadastro desativado, retorno antes da saída, viagem cancelada, local não encontrado |
 | `503` | API de mapas fora do ar, sem cota ou com chave inválida |
+
+### Portaria, troca na tabela e retorno antecipado
+
+A viagem aceita o campo opcional `portaria` (único quando informado). Para sugerir o número:
+
+```http
+GET /api/viagens/proxima-portaria
+```
+
+```json
+{ "portaria": "76" }
+```
+
+Trocar o veículo e o motorista direto na lista de portarias (o que vier nulo continua como está):
+
+```http
+PATCH /api/viagens/{id}/escala
+{ "veiculoId": "8a1c…", "motoristaId": "f02b…" }
+```
+
+O veículo voltou antes do previsto:
+
+```http
+POST /api/viagens/{id}/retorno
+```
+
+### Veículo em uso ou em manutenção
+
+```http
+PUT /api/veiculos/{id}/situacao
+{ "motivo": "MANUTENCAO", "previsao": "2026-12-06T21:00:00Z" }
+```
+
+O veículo passa a ter `indisponibilidade` na resposta e não entra em viagem que cruze o período, de agora até a previsão. Para liberar, envie `{}` ou `{ "motivo": null }`. Uma viagem que esbarra na marcação volta com `409`:
+
+```json
+{
+  "title": "Choque de horário",
+  "choques": [
+    { "recurso": "VEICULO", "viagemId": null, "mensagem": "O veículo VAN-01 está em manutenção desde 04/12 às 14:30, com previsão até 06/12 às 18:00." }
+  ]
+}
+```
+
+### Veículo preferido do motorista
+
+```http
+PUT /api/motoristas/{id}/veiculo-preferido
+{ "veiculoId": "8a1c…" }
+```
+
+Cada motorista na resposta traz `veiculoPreferidoId` (escolhido pelo administrador) e `veiculoMaisUsadoId` (o veículo ativo com mais viagens dele nos últimos 90 dias).
+

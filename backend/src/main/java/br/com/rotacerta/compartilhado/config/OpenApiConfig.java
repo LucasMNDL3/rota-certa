@@ -20,7 +20,7 @@ public class OpenApiConfig {
         return new OpenAPI()
                 .info(new Info()
                         .title("RotaCerta API")
-                        .version("1.1.0")
+                        .version("1.2.0")
                         .description("""
                                 Gestão de frota: veículos, motoristas, passageiros, agenda de viagens sem choque
                                 de horário e custo de cada viagem (combustível, desgaste e despesas).

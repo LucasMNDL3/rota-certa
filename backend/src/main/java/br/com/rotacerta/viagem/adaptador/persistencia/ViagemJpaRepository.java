@@ -25,4 +25,22 @@ interface ViagemJpaRepository extends JpaRepository<ViagemEntity, UUID> {
             order by v.saida""")
     List<ViagemEntity> ativasDoMotoristaQueCruzam(@Param("motoristaId") UUID motoristaId,
                                                   @Param("inicio") Instant inicio, @Param("fim") Instant fim);
+
+    boolean existsByPortariaAndIdNot(String portaria, UUID id);
+
+    /** Portarias só com números; as outras (75/2026, OT-75) não entram na sequência. */
+    @Query(value = """
+            select max(cast(portaria as bigint)) from viagem
+            where portaria ~ '^[0-9]+$' and length(portaria) <= 15""", nativeQuery = true)
+    Long maiorPortariaNumerica();
+
+    /**
+     * Quantas viagens não canceladas cada motorista fez em cada veículo, saindo desde o instante,
+     * e a saída mais recente: [motoristaId, veiculoId, viagens, ultimaSaida].
+     */
+    @Query("""
+            select v.motoristaId, v.veiculoId, count(v), max(v.saida) from ViagemEntity v
+            where v.cancelada = false and v.saida >= :desde
+            group by v.motoristaId, v.veiculoId""")
+    List<Object[]> usoDeVeiculosDesde(@Param("desde") Instant desde);
 }

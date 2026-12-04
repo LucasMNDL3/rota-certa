@@ -4,6 +4,7 @@ import type {
   AfastamentoEntrada,
   Despesa,
   DespesaEntrada,
+  MotivoIndisponibilidade,
   Motorista,
   MotoristaEntrada,
   Ocupacao,
@@ -50,6 +51,9 @@ export const api = {
     atualizar: (id: string, dados: VeiculoEntrada) => requisitar<Veiculo>(`/veiculos/${id}`, 'PUT', dados),
     desativar: (id: string) => requisitar<void>(`/veiculos/${id}`, 'DELETE'),
     reativar: (id: string) => requisitar<Veiculo>(`/veiculos/${id}/reativacao`, 'POST'),
+    /** Sem motivo, libera o veículo; a previsão é opcional */
+    alterarSituacao: (id: string, motivo: MotivoIndisponibilidade | null, previsao: string | null = null) =>
+      requisitar<Veiculo>(`/veiculos/${id}/situacao`, 'PUT', { motivo, previsao }),
   },
 
   motoristas: {
@@ -59,6 +63,8 @@ export const api = {
     atualizar: (id: string, dados: MotoristaEntrada) => requisitar<Motorista>(`/motoristas/${id}`, 'PUT', dados),
     desativar: (id: string) => requisitar<void>(`/motoristas/${id}`, 'DELETE'),
     reativar: (id: string) => requisitar<Motorista>(`/motoristas/${id}/reativacao`, 'POST'),
+    definirVeiculoPreferido: (id: string, veiculoId: string | null) =>
+      requisitar<Motorista>(`/motoristas/${id}/veiculo-preferido`, 'PUT', { veiculoId }),
   },
 
   afastamentos: {
@@ -88,6 +94,12 @@ export const api = {
     alterar: (id: string, dados: ViagemEntrada) => requisitar<Viagem>(`/viagens/${id}`, 'PUT', dados),
     cancelar: (id: string, motivo: string | null) =>
       requisitar<Viagem>(`/viagens/${id}/cancelamento`, 'POST', { motivo }),
+    /** Troca veículo e/ou motorista direto na lista; o que vier nulo continua como está */
+    trocarEscala: (id: string, escala: { veiculoId?: string; motoristaId?: string }) =>
+      requisitar<Viagem>(`/viagens/${id}/escala`, 'PATCH', escala),
+    /** O veículo voltou agora: encerra a viagem em andamento */
+    registrarRetorno: (id: string) => requisitar<Viagem>(`/viagens/${id}/retorno`, 'POST'),
+    proximaPortaria: () => requisitar<{ portaria: string }>('/viagens/proxima-portaria'),
     excluir: (id: string) => requisitar<void>(`/viagens/${id}`, 'DELETE'),
     disponibilidade: (saida: string, retorno: string, ignorar?: string) =>
       requisitar<Ocupacao[]>(`/viagens/disponibilidade?${consulta({ saida, retorno, ignorar })}`),
@@ -127,6 +139,7 @@ export const chaves = {
   todasViagens: ['viagens'] as const,
   disponibilidade: (saida: string, retorno: string, ignorar?: string) =>
     ['disponibilidade', saida, retorno, ignorar ?? null] as const,
+  proximaPortaria: ['proxima-portaria'] as const,
   periodo: (de: string, ate: string) => ['periodo', de, ate] as const,
   todosPeriodos: ['periodo'] as const,
   sugestoes: (texto: string) => ['sugestoes', texto] as const,
