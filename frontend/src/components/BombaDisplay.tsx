@@ -1,9 +1,8 @@
 import { digitosLcd } from '../lib/lcd'
 
 /**
- * Visor de bomba de combustível: LCD esverdeado com dígitos de 7 segmentos.
- * É o elemento de identidade do app, porque mostra exatamente o que o sistema calcula:
- * quilômetros viram litros, e litros viram "total a pagar".
+ * Visor de custos no estilo do computador de bordo: tela escura com dígitos laranja de 7 segmentos.
+ * Mostra exatamente o que o sistema calcula: quilômetros viram litros, e litros viram custo.
  */
 
 export interface LeituraBomba {
@@ -28,25 +27,25 @@ function Digitos({ leitura, tamanho }: { leitura: LeituraBomba; tamanho: 'grande
   const fonte = tamanho === 'grande' ? 'text-[2.15rem] sm:text-[2.6rem]' : 'text-[1.15rem] sm:text-xl'
   return (
     <span className={`relative inline-block font-lcd leading-none ${fonte}`} aria-hidden="true">
-      <span className="absolute inset-0 text-right text-lcd-tinta/[0.09]">{apagado}</span>
-      <span className="relative text-lcd-tinta">{aceso}</span>
+      <span className="absolute inset-0 text-right text-visor-digito/[0.1]">{apagado}</span>
+      <span className="relative text-visor-digito [text-shadow:0_0_14px_rgb(255_122_46/0.35)]">{aceso}</span>
     </span>
   )
 }
 
 export function BombaDisplay({ destaque, leituras, legenda }: Props) {
   return (
-    <figure className="rounded-[20px] bg-asfalto p-2.5 sm:p-3">
+    <figure className="rounded-2xl bg-grafite p-2 ring-1 ring-black/40 sm:p-2.5">
       <div
-        className="rounded-xl bg-lcd px-4 pb-3 pt-3.5 shadow-[inset_0_2px_6px_rgba(30,42,26,0.35)]"
+        className="rounded-xl bg-visor px-4 pb-3 pt-3.5 shadow-[inset_0_2px_10px_rgb(0_0_0/0.6)] ring-1 ring-inset ring-white/5"
         role="group"
         aria-label={legenda ?? 'Visor de cálculo'}
       >
-        <div className="flex items-end justify-between gap-3 border-b border-lcd-tinta/20 pb-3">
-          <span className="text-sm font-semibold text-lcd-tinta/80">{destaque.rotulo}</span>
+        <div className="flex items-end justify-between gap-3 border-b border-white/10 pb-3">
+          <span className="text-sm font-semibold text-white/75">{destaque.rotulo}</span>
           <span className="flex items-baseline gap-1.5">
             {destaque.unidade && (
-              <span className="text-base font-bold text-lcd-tinta/80" aria-hidden="true">
+              <span className="text-base font-bold text-visor-digito/80" aria-hidden="true">
                 {destaque.unidade}
               </span>
             )}
@@ -58,11 +57,11 @@ export function BombaDisplay({ destaque, leituras, legenda }: Props) {
         <dl className="mt-2.5 grid grid-cols-1 gap-y-2">
           {leituras.map((leitura) => (
             <div key={leitura.rotulo} className="flex items-center justify-between gap-3">
-              <dt className="text-sm text-lcd-tinta/75">{leitura.rotulo}</dt>
+              <dt className="text-sm text-white/60">{leitura.rotulo}</dt>
               <dd className="flex items-baseline gap-1.5">
                 <Digitos leitura={leitura} tamanho="normal" />
                 {leitura.unidade && (
-                  <span className="w-6 text-xs font-semibold text-lcd-tinta/70" aria-hidden="true">
+                  <span className="w-6 text-xs font-semibold text-white/50" aria-hidden="true">
                     {leitura.unidade}
                   </span>
                 )}
@@ -72,7 +71,7 @@ export function BombaDisplay({ destaque, leituras, legenda }: Props) {
           ))}
         </dl>
       </div>
-      {legenda && <figcaption className="px-2 pb-0.5 pt-2 text-xs text-white/70">{legenda}</figcaption>}
+      {legenda && <figcaption className="px-2 pb-0.5 pt-2 text-xs text-white/60">{legenda}</figcaption>}
     </figure>
   )
 }

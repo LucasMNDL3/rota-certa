@@ -26,7 +26,7 @@ export function ListaDeDestinos({ destinos, aoMudar, erros = [] }: Props) {
         {destinos.map((destino, indice) => (
           <li key={indice} className="flex items-start gap-2">
             <span
-              className="mt-[2.15rem] flex size-7 shrink-0 items-center justify-center rounded-full bg-placa text-sm font-bold text-white"
+              className="mt-[2.15rem] flex size-7 shrink-0 items-center justify-center rounded-full bg-grafite text-sm font-bold text-white"
               aria-hidden="true"
             >
               {indice + 1}
@@ -48,7 +48,7 @@ export function ListaDeDestinos({ destinos, aoMudar, erros = [] }: Props) {
                     aria-label={`Subir destino ${indice + 1}`}
                     disabled={indice === 0}
                     onClick={() => mover(indice, -1)}
-                    className="flex size-11 items-center justify-center rounded-lg text-asfalto-suave hover:bg-black/5 disabled:opacity-30"
+                    className="flex size-11 items-center justify-center rounded-lg text-grafite-suave hover:bg-black/5 disabled:opacity-30"
                   >
                     <ArrowUp className="size-5" aria-hidden="true" />
                   </button>
@@ -57,7 +57,7 @@ export function ListaDeDestinos({ destinos, aoMudar, erros = [] }: Props) {
                     aria-label={`Descer destino ${indice + 1}`}
                     disabled={indice === destinos.length - 1}
                     onClick={() => mover(indice, 1)}
-                    className="flex size-11 items-center justify-center rounded-lg text-asfalto-suave hover:bg-black/5 disabled:opacity-30"
+                    className="flex size-11 items-center justify-center rounded-lg text-grafite-suave hover:bg-black/5 disabled:opacity-30"
                   >
                     <ArrowDown className="size-5" aria-hidden="true" />
                   </button>
@@ -65,7 +65,7 @@ export function ListaDeDestinos({ destinos, aoMudar, erros = [] }: Props) {
                     type="button"
                     aria-label={`Remover destino ${indice + 1}`}
                     onClick={() => aoMudar(destinos.filter((_, i) => i !== indice))}
-                    className="flex size-11 items-center justify-center rounded-lg text-asfalto-suave hover:bg-prejuizo-claro hover:text-prejuizo"
+                    className="flex size-11 items-center justify-center rounded-lg text-grafite-suave hover:bg-perigo-clara hover:text-perigo"
                   >
                     <X className="size-5" aria-hidden="true" />
                   </button>

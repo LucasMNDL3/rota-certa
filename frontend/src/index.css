@@ -2,9 +2,11 @@
 
 /*
  * Identidade visual do RotaCerta
- * - Overpass: tipografia derivada da Highway Gothic, a letra das placas de rodovia.
- * - DSEG7: dígitos de 7 segmentos, usados SÓ no visor de bomba de combustível.
- * - Cores tiradas da rua: asfalto, concreto, verde de placa, amarelo de faixa, LCD de bomba.
+ * - Archivo: grotesca com eixo de largura. Títulos e números saem mais largos e pesados,
+ *   o texto corrido na largura normal. Uma família só, como num painel de operação.
+ * - Cores: grafite, laranja e branco. O laranja é sinal: ação principal, o que está acontecendo agora
+ *   e o ponto de atenção da tela. O resto é grafite sobre branco.
+ * - DSEG7: dígitos de 7 segmentos, usados SÓ no visor de custos (o computador de bordo).
  */
 
 @font-face {
@@ -16,22 +18,34 @@
 }
 
 @theme {
-  --font-sans: 'Overpass Variable', 'Overpass', system-ui, sans-serif;
+  --font-sans: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
   --font-lcd: 'DSEG7', ui-monospace, monospace;
 
-  --color-asfalto: #22262a;
-  --color-asfalto-suave: #4a5056;
-  --color-concreto: #e9ecea;
-  --color-linha: #cfd5d1;
-  --color-placa: #0a6b48;
-  --color-placa-escura: #08553a;
-  --color-placa-clara: #e3f0ea;
-  --color-faixa: #f2b705;
-  --color-faixa-clara: #fdf3d0;
-  --color-lcd: #c7d3a0;
-  --color-lcd-tinta: #1e2a1a;
-  --color-prejuizo: #c2361f;
-  --color-prejuizo-claro: #f8e4e0;
+  --color-grafite: #22242a;
+  --color-grafite-profundo: #17181c;
+  --color-grafite-suave: #5b5d64;
+  --color-fundo: #f4f4f6;
+  --color-linha: #e1e2e5;
+  --color-linha-forte: #c9cbd0;
+
+  /* Laranja da marca. Texto laranja sobre branco usa o tom "texto", que passa no contraste AA. */
+  --color-marca: #ec671a;
+  --color-marca-forte: #d95a12;
+  --color-marca-texto: #b34a0b;
+  --color-marca-clara: #fdeee4;
+
+  /* Situações: reservadas para estado, nunca para enfeite */
+  --color-alerta: #8a5a00;
+  --color-alerta-clara: #fdf4e3;
+  --color-alerta-borda: #e8c477;
+  --color-sucesso: #1e7a4f;
+  --color-sucesso-clara: #e4f3eb;
+  --color-perigo: #b42318;
+  --color-perigo-clara: #fdecea;
+
+  /* Visor de custos */
+  --color-visor: #0e0f12;
+  --color-visor-digito: #ff7a2e;
 }
 
 @layer base {
@@ -40,12 +54,19 @@
   }
 
   body {
-    @apply bg-concreto text-asfalto font-sans antialiased;
+    @apply bg-fundo text-grafite font-sans antialiased;
     font-feature-settings: 'tnum' 1;
   }
 
+  h1,
+  h2,
+  h3 {
+    font-stretch: 112.5%;
+    text-wrap: balance;
+  }
+
   :focus-visible {
-    outline: 3px solid var(--color-faixa);
+    outline: 3px solid var(--color-marca);
     outline-offset: 2px;
   }
 
@@ -60,13 +81,14 @@
 }
 
 /*
- * Afastamentos aparecem com as listras de sinalização de obra: o motorista está "fora da pista".
- * Usadas na agenda e na lista de afastamentos.
+ * Afastamento: hachurado em grafite, o padrão de "indisponível" das agendas.
+ * Usado na agenda e na lista de afastamentos.
  */
-@utility faixa-de-obra {
+@utility hachura {
+  background-color: var(--color-fundo);
   background-image: repeating-linear-gradient(
     -45deg,
-    var(--color-faixa) 0 8px,
-    var(--color-asfalto) 8px 16px
+    rgb(34 36 42 / 0.16) 0 2px,
+    transparent 2px 9px
   );
 }

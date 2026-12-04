@@ -10,17 +10,17 @@ import { Aviso } from './ui'
 export function AvisoDeErro({ erro }: { erro: unknown }) {
   if (erro instanceof ErroApi && erro.choques.length > 0) {
     return (
-      <div role="alert" className="rounded-lg border border-prejuizo/40 bg-prejuizo-claro px-4 py-3 text-sm text-prejuizo">
+      <div role="alert" className="rounded-lg border border-perigo/40 bg-perigo-clara px-4 py-3 text-sm text-perigo">
         <p className="flex items-center gap-2 font-bold">
           <CalendarX2 className="size-4 shrink-0" aria-hidden="true" />
           {erro.choques.length === 1 ? 'Choque de horário' : `${erro.choques.length} choques de horário`}
         </p>
         <ul className="mt-2 grid gap-1.5">
           {erro.choques.map((choque, indice) => (
-            <li key={`${choque.recursoId}-${choque.viagemId ?? 'afastamento'}-${indice}`} className="text-asfalto">
+            <li key={`${choque.recursoId}-${choque.viagemId ?? 'afastamento'}-${indice}`} className="text-grafite">
               {choque.mensagem}{' '}
               {choque.viagemId && (
-                <Link to={`/viagens/${choque.viagemId}`} className="font-semibold text-prejuizo underline underline-offset-2">
+                <Link to={`/viagens/${choque.viagemId}`} className="font-semibold text-perigo underline underline-offset-2">
                   Ver viagem
                 </Link>
               )}

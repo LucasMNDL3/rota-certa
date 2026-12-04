@@ -2,6 +2,22 @@
 
 Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.1.0] - 2026-12-04
+
+### Alterado
+
+- Nova identidade visual em grafite, laranja e branco: menu lateral grafite, botão principal laranja com texto escuro, campos e selos redesenhados e a fonte Archivo, mais larga nos títulos, no lugar da Overpass.
+- Nova marca: quadrado laranja com o ponto de saída e o "certo" da rota conferida.
+- Agenda da semana: cada viagem ocupa os dias que toca, com hora, destino e quem vai escritos. Viagens do mesmo dia ficam uma embaixo da outra. Marcadas aparecem em grafite, em andamento em laranja e concluídas em cinza.
+- Afastamentos aparecem hachurados, no lugar das listras de obra.
+- O visor de custos passa a ter tela escura com dígitos laranja, como um computador de bordo, e o percurso da viagem vira um roteiro com as paradas ligadas por uma linha.
+- Tela de entrada dividida: formulário de um lado e o exemplo de cálculo num painel grafite do outro.
+
+### Adicionado
+
+- Veículos e motoristas desativados aparecem na agenda nas semanas em que têm viagem, para o histórico não sumir.
+- Scripts de dados de exemplo em `scripts/`, para colar no console do navegador: uma frota completa com viagens e afastamentos, e três veículos desativados.
+
 ## [1.0.0] - 2026-12-04
 
 O RotaCerta deixa de ser um controle de custos para entregadores e passa a ser uma agenda de frota ([ADR 0010](docs/adr/0010-de-entregadores-para-gestao-de-frota.md)).

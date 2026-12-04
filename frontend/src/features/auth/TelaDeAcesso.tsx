@@ -8,24 +8,29 @@ import { Logo } from '../../components/Logo'
  */
 export function TelaDeAcesso({ titulo, subtitulo, children }: { titulo: string; subtitulo: string; children: ReactNode }) {
   return (
-    <div className="min-h-dvh px-4 py-8 sm:py-12">
-      <div className="mx-auto grid max-w-5xl items-start gap-10 md:grid-cols-[1fr_1fr] md:gap-16">
-        <main>
-          <Logo tamanho="grande" />
-          <h1 className="mt-10 text-4xl font-extrabold tracking-tight">{titulo}</h1>
-          <p className="mt-2 max-w-md text-lg text-asfalto-suave">{subtitulo}</p>
-          <div className="mt-8 max-w-md">{children}</div>
-        </main>
+    <div className="grid min-h-dvh bg-white lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+      <main className="flex flex-col px-6 py-8 sm:px-12 sm:py-12 lg:px-16">
+        <Logo tamanho="grande" />
+        <div className="my-auto w-full max-w-md py-12">
+          <h1 className="text-4xl font-bold tracking-tight">{titulo}</h1>
+          <p className="mt-3 text-lg text-grafite-suave">{subtitulo}</p>
+          <div className="mt-9">{children}</div>
+        </div>
+      </main>
 
-        <aside className="md:pt-24" aria-labelledby="titulo-exemplo">
-          <h2 id="titulo-exemplo" className="text-lg font-bold">
+      <aside
+        className="flex flex-col justify-center bg-grafite-profundo px-6 py-12 text-white sm:px-12 lg:px-16"
+        aria-labelledby="titulo-exemplo"
+      >
+        <div className="w-full max-w-lg">
+          <h2 id="titulo-exemplo" className="text-[1.75rem] font-bold leading-tight tracking-tight sm:text-3xl">
             Uma agenda que não deixa marcar errado
           </h2>
-          <p className="mt-1 max-w-md text-asfalto-suave">
+          <p className="mt-4 text-white/65">
             Você marca saída, destinos e horários. O RotaCerta confere se o veículo, o motorista e os passageiros
             estão livres, calcula a distância no mapa e mostra o custo de cada viagem.
           </p>
-          <div className="mt-5 max-w-md">
+          <div className="mt-9">
             <BombaDisplay
               legenda="Exemplo: van que faz 9 km/l, Goiânia–Anápolis ida e volta, diesel a R$ 6,10"
               destaque={{ rotulo: 'Combustível', unidade: 'R$', valor: 75.91, casas: 2, inteiros: 3, acessivel: 'R$ 75,91' }}
@@ -36,8 +41,8 @@ export function TelaDeAcesso({ titulo, subtitulo, children }: { titulo: string; 
               ]}
             />
           </div>
-        </aside>
-      </div>
+        </div>
+      </aside>
     </div>
   )
 }

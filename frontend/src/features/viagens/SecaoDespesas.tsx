@@ -122,20 +122,20 @@ export function SecaoDespesas({ viagemId, despesas }: { viagemId: string; despes
       {excluir.isError && <div className="mt-3"><Aviso>{mensagemDeErro(excluir.error)}</Aviso></div>}
 
       {despesas.length === 0 ? (
-        !aberto && <p className="mt-2 text-asfalto-suave">Nenhuma despesa lançada. Alimentação, pedágio e hospedagem entram aqui.</p>
+        !aberto && <p className="mt-2 text-grafite-suave">Nenhuma despesa lançada. Alimentação, pedágio e hospedagem entram aqui.</p>
       ) : (
         <ul className="mt-3 divide-y divide-linha rounded-xl border border-linha bg-white">
           {despesas.map((despesa) => (
             <li key={despesa.id} className="flex items-center gap-3 px-4 py-2.5">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{NOMES_CATEGORIA[despesa.categoria]}</p>
-                {despesa.descricao && <p className="truncate text-sm text-asfalto-suave">{despesa.descricao}</p>}
+                {despesa.descricao && <p className="truncate text-sm text-grafite-suave">{despesa.descricao}</p>}
               </div>
               <span className="font-semibold">{formatarMoeda(despesa.valor)}</span>
               <button
                 type="button"
                 aria-label={`Excluir despesa de ${NOMES_CATEGORIA[despesa.categoria].toLowerCase()}`}
-                className="flex size-11 items-center justify-center rounded-lg text-asfalto-suave hover:bg-prejuizo-claro hover:text-prejuizo"
+                className="flex size-11 items-center justify-center rounded-lg text-grafite-suave hover:bg-perigo-clara hover:text-perigo"
                 onClick={() => window.confirm('Excluir esta despesa?') && excluir.mutate(despesa)}
               >
                 <Trash2 className="size-5" aria-hidden="true" />

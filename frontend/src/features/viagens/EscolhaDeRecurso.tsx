@@ -29,7 +29,7 @@ export function EscolhaDeRecurso({ rotulo, opcoes, valor, aoMudar, erro, vazio }
       {opcoes.length === 0 ? (
         vazio
       ) : (
-        <div role="radiogroup" className={`grid gap-2 sm:grid-cols-2 ${erro ? 'rounded-lg ring-2 ring-prejuizo/40' : ''}`}>
+        <div role="radiogroup" className={`grid gap-2 sm:grid-cols-2 ${erro ? 'rounded-lg ring-2 ring-perigo/40' : ''}`}>
           {opcoes.map((opcao) => {
             const marcado = opcao.id === valor
             const bloqueado = Boolean(opcao.bloqueio)
@@ -44,32 +44,32 @@ export function EscolhaDeRecurso({ rotulo, opcoes, valor, aoMudar, erro, vazio }
                 className={`flex min-h-14 items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors ${
                   marcado
                     ? bloqueado
-                      ? 'border-prejuizo bg-prejuizo-claro'
-                      : 'border-placa bg-placa-clara'
+                      ? 'border-perigo bg-perigo-clara'
+                      : 'border-marca bg-marca-clara'
                     : bloqueado
-                      ? 'cursor-not-allowed border-dashed border-linha bg-concreto/60'
-                      : 'border-linha bg-white hover:border-asfalto-suave'
+                      ? 'cursor-not-allowed border-dashed border-linha bg-fundo/60'
+                      : 'border-linha bg-white hover:border-grafite-suave'
                 }`}
               >
                 {bloqueado ? (
-                  <CircleSlash className="mt-0.5 size-5 shrink-0 text-prejuizo" aria-hidden="true" />
+                  <CircleSlash className="mt-0.5 size-5 shrink-0 text-perigo" aria-hidden="true" />
                 ) : (
                   <CircleCheck
-                    className={`mt-0.5 size-5 shrink-0 ${marcado ? 'text-placa' : 'text-linha'}`}
+                    className={`mt-0.5 size-5 shrink-0 ${marcado ? 'text-marca' : 'text-linha'}`}
                     aria-hidden="true"
                   />
                 )}
                 <span className="min-w-0">
-                  <span className={`block font-bold ${bloqueado && !marcado ? 'text-asfalto-suave' : ''}`}>{opcao.titulo}</span>
-                  {opcao.detalhe && <span className="block text-sm text-asfalto-suave">{opcao.detalhe}</span>}
-                  {opcao.bloqueio && <span className="block text-sm font-semibold text-prejuizo">{opcao.bloqueio}</span>}
+                  <span className={`block font-bold ${bloqueado && !marcado ? 'text-grafite-suave' : ''}`}>{opcao.titulo}</span>
+                  {opcao.detalhe && <span className="block text-sm text-grafite-suave">{opcao.detalhe}</span>}
+                  {opcao.bloqueio && <span className="block text-sm font-semibold text-perigo">{opcao.bloqueio}</span>}
                 </span>
               </button>
             )
           })}
         </div>
       )}
-      {erro && <p className="mt-1.5 text-sm text-prejuizo">{erro}</p>}
+      {erro && <p className="mt-1.5 text-sm text-perigo">{erro}</p>}
     </fieldset>
   )
 }

@@ -52,7 +52,7 @@ export function ReciboViagem({ viagem, simulacao = false }: { viagem: Viagem; si
 
       <dl className="grid gap-2 rounded-xl border border-linha bg-white p-4">
         <div className="flex justify-between gap-3">
-          <dt className="text-asfalto-suave">
+          <dt className="text-grafite-suave">
             Combustível
             <span className="block text-xs">
               {viagem.consumoKmPorLitro.toLocaleString('pt-BR')} km/l no {combustivel}
@@ -61,7 +61,7 @@ export function ReciboViagem({ viagem, simulacao = false }: { viagem: Viagem; si
           <dd className="font-semibold">{formatarMoeda(custos.combustivel)}</dd>
         </div>
         <div className="flex justify-between gap-3">
-          <dt className="text-asfalto-suave">
+          <dt className="text-grafite-suave">
             Desgaste do veículo
             <span className="block text-xs">
               média de {tipo}: {formatarCustoPorKm(viagem.custoDesgasteKm)} × {formatarKm(viagem.distanciaKm)}
@@ -71,20 +71,20 @@ export function ReciboViagem({ viagem, simulacao = false }: { viagem: Viagem; si
         </div>
         {!simulacao && (
           <div className="flex justify-between gap-3">
-            <dt className="text-asfalto-suave">Despesas</dt>
+            <dt className="text-grafite-suave">Despesas</dt>
             <dd className="font-semibold">{formatarMoeda(custos.despesas)}</dd>
           </div>
         )}
-        <div className="mt-1 flex items-baseline justify-between gap-3 border-t-2 border-asfalto pt-2">
+        <div className="mt-1 flex items-baseline justify-between gap-3 border-t-2 border-grafite pt-2">
           <dt className="font-bold">{simulacao ? 'Custo estimado' : 'Custo da viagem'}</dt>
-          <dd className="text-2xl font-extrabold">{formatarMoeda(custos.total)}</dd>
+          <dd className="text-2xl font-bold [font-stretch:112.5%]">{formatarMoeda(custos.total)}</dd>
         </div>
-        <div className="flex justify-between gap-3 text-sm text-asfalto-suave">
+        <div className="flex justify-between gap-3 text-sm text-grafite-suave">
           <dt>Por km</dt>
           <dd>{formatarMoeda(custos.custoPorKm)}</dd>
         </div>
         {custos.custoPorPassageiro !== null && (
-          <div className="flex justify-between gap-3 text-sm text-asfalto-suave">
+          <div className="flex justify-between gap-3 text-sm text-grafite-suave">
             <dt>Por passageiro</dt>
             <dd>{formatarMoeda(custos.custoPorPassageiro)}</dd>
           </div>

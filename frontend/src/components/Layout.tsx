@@ -23,7 +23,7 @@ export function Layout() {
   const { administrador, sair } = useAutenticacao()
 
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[14rem_1fr]">
+    <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr] md:bg-[linear-gradient(to_right,var(--color-grafite-profundo)_15rem,transparent_15rem)]">
       <a
         href="#conteudo"
         className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2"
@@ -31,12 +31,12 @@ export function Layout() {
         Pular para o conteúdo
       </a>
 
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-linha bg-concreto/95 px-4 py-2.5 backdrop-blur md:hidden">
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-linha bg-white/95 px-4 py-2.5 backdrop-blur md:hidden">
         <Logo />
         <div className="flex items-center">
           <NavLink
             to="/relatorios"
-            className="flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-asfalto-suave hover:bg-black/5"
+            className="flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-grafite-suave hover:bg-black/5"
           >
             <ChartColumnBig className="size-4" aria-hidden="true" />
             Relatórios
@@ -44,7 +44,7 @@ export function Layout() {
           <button
             type="button"
             onClick={sair}
-            className="flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-asfalto-suave hover:bg-black/5"
+            className="flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-grafite-suave hover:bg-black/5"
           >
             <LogOut className="size-4" aria-hidden="true" />
             Sair
@@ -52,34 +52,39 @@ export function Layout() {
         </div>
       </header>
 
-      <aside className="hidden border-r border-linha bg-white md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:px-3 md:py-6">
-        <div className="px-1">
-          <Logo />
+      <aside className="hidden bg-grafite-profundo text-white md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:px-3 md:py-6">
+        <div className="px-2">
+          <Logo tema="escuro" />
         </div>
-        <nav aria-label="Principal" className="mt-8 flex flex-col gap-1">
+        <nav aria-label="Principal" className="mt-10 flex flex-col gap-0.5">
           {NAVEGACAO.map(({ para, nome, icone: Icone, fim }) => (
             <NavLink
               key={para}
               to={para}
               end={fim}
               className={({ isActive }) =>
-                `flex min-h-11 items-center gap-3 rounded-lg border-l-4 px-3 font-semibold ${
-                  isActive ? 'border-faixa bg-concreto text-asfalto' : 'border-transparent text-asfalto-suave hover:bg-concreto'
+                `relative flex min-h-11 items-center gap-3 rounded-lg px-3 font-medium transition-colors ${
+                  isActive ? 'bg-white/[0.08] text-white' : 'text-white/60 hover:bg-white/[0.05] hover:text-white'
                 }`
               }
             >
-              <Icone className="size-5" aria-hidden="true" />
-              {nome}
+              {({ isActive }) => (
+                <>
+                  {isActive && <span className="absolute inset-y-2 -left-3 w-1 rounded-r bg-marca" aria-hidden="true" />}
+                  <Icone className={`size-5 ${isActive ? 'text-marca' : ''}`} aria-hidden="true" />
+                  {nome}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
-        <div className="mt-auto border-t border-linha px-1 pt-4">
+        <div className="mt-auto border-t border-white/10 px-2 pt-4">
           <p className="truncate text-sm font-semibold">{administrador?.nome}</p>
-          <p className="truncate text-xs text-asfalto-suave">{administrador?.email}</p>
+          <p className="truncate text-xs text-white/55">{administrador?.email}</p>
           <button
             type="button"
             onClick={sair}
-            className="mt-3 flex min-h-10 items-center gap-2 text-sm font-semibold text-asfalto-suave hover:text-asfalto"
+            className="mt-3 flex min-h-10 items-center gap-2 rounded-lg text-sm font-semibold text-white/60 hover:text-white"
           >
             <LogOut className="size-4" aria-hidden="true" />
             Sair
@@ -87,7 +92,7 @@ export function Layout() {
         </div>
       </aside>
 
-      <main id="conteudo" className="mx-auto w-full max-w-6xl min-w-0 px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-8">
+      <main id="conteudo" className="mx-auto w-full max-w-7xl min-w-0 px-4 pb-28 pt-5 md:px-10 md:pb-14 md:pt-9">
         <Outlet />
       </main>
 
@@ -102,13 +107,13 @@ export function Layout() {
             end={fim}
             className={({ isActive }) =>
               `relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.7rem] font-semibold ${
-                isActive ? 'text-asfalto' : 'text-asfalto-suave'
+                isActive ? 'text-grafite' : 'text-grafite-suave'
               }`
             }
           >
             {({ isActive }) => (
               <>
-                {isActive && <span className="absolute inset-x-4 top-0 h-1 rounded-b bg-faixa" aria-hidden="true" />}
+                {isActive && <span className="absolute inset-x-4 top-0 h-1 rounded-b bg-marca" aria-hidden="true" />}
                 <Icone className="size-6" aria-hidden="true" />
                 {nome}
               </>

@@ -2,9 +2,9 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { formatarDataCurta, formatarDiaMes, formatarKm, formatarMoeda } from '../../lib/formatar'
 import type { ResumoPeriodo } from '../../types/api'
 
-const COR_BARRA = '#0a6b48'
-const COR_GRADE = '#e2e6e3'
-const COR_TEXTO = '#4a5056'
+const COR_BARRA = '#ec671a'
+const COR_GRADE = '#e1e2e5'
+const COR_TEXTO = '#5b5d64'
 
 interface PontoGrafico {
   data: string
@@ -46,7 +46,7 @@ export function GraficoCustoDiario({ dias }: { dias: ResumoPeriodo['porDia'] }) 
               axisLine={false}
               width={72}
             />
-            <Tooltip cursor={{ fill: 'rgba(34,38,42,0.06)' }} content={<DicaDoDia />} />
+            <Tooltip cursor={{ fill: 'rgba(34,36,42,0.06)' }} content={<DicaDoDia />} />
             <Bar dataKey="custo" fill={COR_BARRA} maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>
@@ -92,7 +92,7 @@ function DicaDoDia({ active, payload }: PropsDica) {
       <p>
         Custo: <strong>{formatarMoeda(ponto.custo)}</strong>
       </p>
-      <p className="text-asfalto-suave">
+      <p className="text-grafite-suave">
         {ponto.viagens} {ponto.viagens === 1 ? 'viagem' : 'viagens'}, {formatarKm(ponto.km)}
       </p>
     </div>

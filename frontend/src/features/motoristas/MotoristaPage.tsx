@@ -59,23 +59,23 @@ function DetalheMotorista({ motorista }: { motorista: Motorista }) {
 
   return (
     <div className="max-w-3xl">
-      <Link to="/motoristas" className="inline-flex min-h-11 items-center gap-1 font-semibold text-asfalto-suave hover:text-asfalto">
+      <Link to="/motoristas" className="inline-flex min-h-11 items-center gap-1 font-semibold text-grafite-suave hover:text-grafite">
         <ChevronLeft className="size-5" aria-hidden="true" />
         Motoristas
       </Link>
 
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight">{motorista.nome}</h1>
+          <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight sm:text-[2rem]">{motorista.nome}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <Selo>CNH {motorista.categoriaCnh}</Selo>
-            <Selo tom={vencida ? 'prejuizo' : 'neutro'}>
+            <Selo tom={vencida ? 'perigo' : 'neutro'}>
               {vencida ? 'Vencida em' : 'Válida até'} {formatarDiaMes(motorista.validadeCnh)}/{motorista.validadeCnh.slice(0, 4)}
             </Selo>
-            {!motorista.ativo && <Selo tom="prejuizo">Desativado</Selo>}
+            {!motorista.ativo && <Selo tom="perigo">Desativado</Selo>}
           </div>
           {motorista.telefone && (
-            <a href={`tel:${motorista.telefone}`} className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold text-placa">
+            <a href={`tel:${motorista.telefone}`} className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold text-marca-texto">
               <Phone className="size-4" aria-hidden="true" />
               {motorista.telefone}
             </a>
@@ -125,19 +125,19 @@ function DetalheMotorista({ motorista }: { motorista: Motorista }) {
         ) : proximas.isError ? (
           <Aviso>{mensagemDeErro(proximas.error)}</Aviso>
         ) : proximas.data.length === 0 ? (
-          <p className="mt-2 text-asfalto-suave">Nenhuma viagem nos próximos 60 dias.</p>
+          <p className="mt-2 text-grafite-suave">Nenhuma viagem nos próximos 60 dias.</p>
         ) : (
           <ul className="mt-3 grid gap-2">
             {proximas.data.map((viagem) => (
               <li key={viagem.id}>
                 <Link
                   to={`/viagens/${viagem.id}`}
-                  className="flex flex-wrap items-baseline justify-between gap-2 rounded-lg border border-linha bg-white px-4 py-3 hover:border-asfalto-suave"
+                  className="flex flex-wrap items-baseline justify-between gap-2 rounded-lg border border-linha bg-white px-4 py-3 hover:border-grafite-suave"
                 >
                   <span className="font-semibold">
                     {viagem.veiculo.prefixo} para {descreverDestinos(viagem.destinos)}
                   </span>
-                  <span className="text-sm text-asfalto-suave">{formatarPeriodo(viagem.saida, viagem.retorno)}</span>
+                  <span className="text-sm text-grafite-suave">{formatarPeriodo(viagem.saida, viagem.retorno)}</span>
                 </Link>
               </li>
             ))}
@@ -266,20 +266,20 @@ function SecaoAfastamentos({ motoristaId }: { motoristaId: string }) {
         <ul className="mt-3 grid gap-2">
           {afastamentos.data.map((afastamento) => (
             <li key={afastamento.id} className="flex items-center gap-3 rounded-lg border border-linha bg-white px-4 py-3">
-              <span className="faixa-de-obra h-10 w-2 shrink-0 rounded-sm" aria-hidden="true" />
+              <span className="hachura h-10 w-2 shrink-0 rounded-sm ring-1 ring-inset ring-linha-forte" aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{NOMES_AFASTAMENTO[afastamento.tipo]}</p>
-                <p className="text-sm text-asfalto-suave">
+                <p className="text-sm text-grafite-suave">
                   {afastamento.inicio === afastamento.fim
                     ? formatarDiaMes(afastamento.inicio)
                     : `${formatarDiaMes(afastamento.inicio)} a ${formatarDiaMes(afastamento.fim)}`}
                 </p>
-                {afastamento.observacao && <p className="text-sm text-asfalto-suave">{afastamento.observacao}</p>}
+                {afastamento.observacao && <p className="text-sm text-grafite-suave">{afastamento.observacao}</p>}
               </div>
               <button
                 type="button"
                 aria-label={`Excluir ${NOMES_AFASTAMENTO[afastamento.tipo].toLowerCase()} de ${formatarDiaMes(afastamento.inicio)}`}
-                className="flex size-11 items-center justify-center rounded-lg text-asfalto-suave hover:bg-prejuizo-claro hover:text-prejuizo"
+                className="flex size-11 items-center justify-center rounded-lg text-grafite-suave hover:bg-perigo-clara hover:text-perigo"
                 onClick={() => {
                   if (window.confirm('Excluir este afastamento? O motorista volta a ficar disponível nesses dias.')) {
                     excluir.mutate(afastamento)

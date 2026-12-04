@@ -13,9 +13,9 @@
 
     <groupId>br.com.rotacerta</groupId>
     <artifactId>rotacerta-backend</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
     <name>RotaCerta - Backend</name>
-    <description>API REST para controle de corridas, combustível e despesas de entregadores</description>
+    <description>API REST da agenda de frota: viagens sem choque de horário, motoristas, passageiros e custos</description>
 
     <properties>
         <java.version>21</java.version>

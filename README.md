@@ -9,7 +9,7 @@
 **Agenda de frota que não deixa marcar errado.** O administrador agenda cada viagem com veículo, motorista, passageiros, destinos e horários. O RotaCerta recusa qualquer choque: carro já em uso, motorista em outra viagem ou de férias, passageiro em dois lugares ao mesmo tempo. Também mostra quanto cada viagem custou em combustível, desgaste e despesas.
 
 <p align="center">
-  <img src="docs/imagens/agenda-semana.png" alt="Agenda da semana com uma linha por motorista: viagens como placas verdes de rodovia e afastamentos com listras amarelas e pretas">
+  <img src="docs/imagens/agenda-semana.png" alt="Agenda da semana com uma linha por veículo: viagens marcadas em grafite, em andamento em laranja e concluídas em cinza, cada uma com hora, destino e motorista">
 </p>
 
 ## O problema
@@ -19,8 +19,8 @@ Em muitas frotas a escala vive em planilhas e grupos de mensagem. Dois pedidos u
 ## Funcionalidades
 
 - **Agenda** da frota na semana ou num dia, com uma linha por veículo ou por motorista:
-  - viagens desenhadas como placas verdes de rodovia;
-  - afastamentos com as listras de sinalização de obra;
+  - cada viagem mostra hora, destino e quem vai: grafite para as marcadas, laranja para as que estão na rua agora e cinza para as que já voltaram;
+  - viagens do mesmo dia ficam uma embaixo da outra, e os afastamentos aparecem hachurados;
   - clicar num espaço livre agenda naquele dia ou horário;
   - no celular, a semana aparece em lista.
 - **Viagens:**
@@ -75,7 +75,7 @@ custo       = combustível + desgaste + despesas
 Exemplo: van que faz **9 km/l**, diesel a **R$ 6,10**, Goiânia–Anápolis ida e volta com **112 km**: R$ 75,91 de combustível + R$ 72,80 de desgaste = **R$ 148,71**. As médias são configuráveis e suas fontes estão no [ADR 0013](docs/adr/0013-desgaste-por-tipo-de-veiculo-da-frota.md). Cada viagem guarda o consumo, o preço e a média usados ([ADR 0005](docs/adr/0005-snapshot-de-custos-na-corrida.md)).
 
 <p align="center">
-  <img src="docs/imagens/viagem.png" width="720" alt="Página da viagem: o percurso como placa de rodovia, quem vai e o recibo com visor de bomba de combustível">
+  <img src="docs/imagens/viagem.png" width="720" alt="Página da viagem: o roteiro com as paradas, quem vai e o recibo com o visor de custos">
 </p>
 
 ## Arquitetura
@@ -162,6 +162,12 @@ npm install
 npm run dev
 ```
 
+### Dados de exemplo
+
+Para ver o sistema com uma frota de verdade, entre no RotaCerta, abra o console do navegador (F12, aba Console), cole o conteúdo de [`scripts/dados-de-exemplo.js`](scripts/dados-de-exemplo.js) e aperte Enter. O script usa a sessão aberta e a própria API para cadastrar 7 veículos, 6 motoristas, 16 passageiros, 4 afastamentos e 19 viagens em volta da data de hoje. No fim, tenta dois agendamentos que o sistema deve recusar.
+
+[`scripts/veiculos-desativados.js`](scripts/veiculos-desativados.js) acrescenta três veículos que saíram da frota, um deles com uma viagem antiga no histórico. Os dois scripts podem rodar de novo sem duplicar nada.
+
 ## Testes
 
 ```bash
@@ -190,14 +196,15 @@ O RotaCerta começou como um **controle de custos para entregadores autônomos**
 | 0.1 | Contas de entregador, veículos com consumo por combustível, jornadas por dia, corridas com km pelo mapa e custo de combustível, despesas e relatórios |
 | 0.2 e 0.3 | Desgaste do veículo, primeiro por itens e depois por uma média por tipo |
 | 0.4 | Escolha do combustível na hora da corrida (carro flex) |
-| **1.0** | Gestão de frota: administrador único, prefixos, motoristas, afastamentos, passageiros, agenda sem choque de horário, rotas com várias paradas e relatórios por veículo e motorista |
+| 1.0 | Gestão de frota: administrador único, prefixos, motoristas, afastamentos, passageiros, agenda sem choque de horário, rotas com várias paradas e relatórios por veículo e motorista |
+| **1.1** | Nova identidade visual em grafite, laranja e branco, agenda da semana com hora e destino legíveis, e dados de exemplo para demonstração |
 
-O que passou de uma versão para a outra sem mudar de regra: o cálculo de combustível e desgaste com `BigDecimal`, o snapshot dos parâmetros de custo, a integração com mapas atrás de uma porta, o visor de bomba e a arquitetura hexagonal.
+O que passou de uma versão para a outra sem mudar de regra: o cálculo de combustível e desgaste com `BigDecimal`, o snapshot dos parâmetros de custo, a integração com mapas atrás de uma porta, o visor de dígitos de 7 segmentos e a arquitetura hexagonal.
 
 <p align="center">
-  <img src="docs/imagens/v0-nova-corrida-celular.png" width="260" alt="Versão 0.4: tela de nova corrida do entregador, com o visor de bomba">
+  <img src="docs/imagens/v0-nova-corrida-celular.png" width="260" alt="Versão 0.4: tela de nova corrida do entregador, com o visor de bomba em verde">
   &nbsp;&nbsp;
-  <img src="docs/imagens/agenda-celular.png" width="260" alt="Versão 1.0: agenda da semana no celular">
+  <img src="docs/imagens/agenda-celular.png" width="260" alt="Versão 1.1: agenda da semana no celular">
 </p>
 
 A versão de entregadores está no commit `e259aa2`, marcado com a tag `v0.4.0`.
@@ -216,6 +223,7 @@ A versão de entregadores está no commit `e259aa2`, marcado com a tag `v0.4.0`.
 │       ├── api/  auth/  components/  lib/  types/
 │       └── features/         agenda, viagens, veículos, motoristas, passageiros, relatórios
 ├── docs/                     requisitos, arquitetura, dados, API, ADRs e imagens
+├── scripts/                  dados de exemplo para colar no console do navegador
 ├── .github/workflows/ci.yml
 └── docker-compose.yml
 ```

@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { mensagemDeErro } from '../../api/cliente'
 import { api, chaves, type FiltroViagens } from '../../api/endpoints'
 import { Aviso, CabecalhoDePagina, Campo, Carregando, Selecao, Selo, Vazio } from '../../components/ui'
+import { estiloBotao } from '../../components/estiloBotao'
 import { dataEHora, hojeIso, somarDias } from '../../lib/datas'
 import { NOMES_SITUACAO, descreverDestinos, formatarDataLonga, formatarMoeda, formatarPeriodo } from '../../lib/formatar'
 import type { Viagem } from '../../types/api'
@@ -49,7 +50,7 @@ export function ViagensPage() {
         acoes={
           <Link
             to="/viagens/nova"
-            className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-placa px-5 font-semibold text-white hover:bg-placa-escura"
+            className={estiloBotao('primario')}
           >
             <Plus className="size-4" aria-hidden="true" />
             Nova viagem
@@ -83,12 +84,12 @@ export function ViagensPage() {
           ))}
         </Selecao>
       </div>
-      <label className="mt-3 flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm font-semibold text-asfalto-suave">
+      <label className="mt-3 flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm font-semibold text-grafite-suave">
         <input
           type="checkbox"
           checked={incluirCanceladas}
           onChange={(evento) => setIncluirCanceladas(evento.target.checked)}
-          className="size-5 accent-placa"
+          className="size-5 accent-marca"
         />
         Mostrar canceladas
       </label>
@@ -103,7 +104,7 @@ export function ViagensPage() {
             titulo="Nenhuma viagem no período"
             texto="Mude o período ou os filtros, ou agende uma viagem."
             acao={
-              <Link to="/viagens/nova" className="font-semibold text-placa underline">
+              <Link to="/viagens/nova" className="font-semibold text-marca-texto underline underline-offset-2">
                 Agendar viagem
               </Link>
             }
@@ -112,7 +113,7 @@ export function ViagensPage() {
           <div className="grid gap-6">
             {[...porDia].map(([dia, doDia]) => (
               <section key={dia} aria-label={formatarDataLonga(dia)}>
-                <h2 className={`font-bold ${dia === hoje ? 'text-placa-escura' : ''}`}>
+                <h2 className={`font-bold ${dia === hoje ? 'text-marca-texto' : ''}`}>
                   {formatarDataLonga(dia)}
                   {dia === hoje && <span className="ml-2 text-sm font-semibold">(hoje)</span>}
                 </h2>
@@ -121,16 +122,16 @@ export function ViagensPage() {
                     <li key={viagem.id}>
                       <Link
                         to={`/viagens/${viagem.id}`}
-                        className={`grid gap-x-4 gap-y-1 px-4 py-3 hover:bg-concreto sm:grid-cols-[9rem_1fr_auto] sm:items-center ${
+                        className={`grid gap-x-4 gap-y-1 px-4 py-3 hover:bg-fundo sm:grid-cols-[9rem_1fr_auto] sm:items-center ${
                           viagem.situacao === 'CANCELADA' ? 'opacity-60' : ''
                         }`}
                       >
-                        <span className="text-sm font-semibold text-asfalto-suave">
+                        <span className="text-sm font-semibold text-grafite-suave">
                           {formatarPeriodo(viagem.saida, viagem.retorno)}
                         </span>
                         <span className="min-w-0">
                           <span className="block truncate font-bold">{descreverDestinos(viagem.destinos)}</span>
-                          <span className="block truncate text-sm text-asfalto-suave">
+                          <span className="block truncate text-sm text-grafite-suave">
                             {viagem.veiculo.prefixo} com {viagem.motorista.nome}
                             {viagem.passageiros.length > 0 &&
                               `, ${viagem.passageiros.length} ${viagem.passageiros.length === 1 ? 'passageiro' : 'passageiros'}`}

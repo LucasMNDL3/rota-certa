@@ -50,7 +50,7 @@ export function EscolhaDePassageiros({ passageiros, selecionados, aoMudar, ocupa
       <legend className="flex w-full items-baseline justify-between gap-3 text-sm font-semibold">
         <span>Passageiros</span>
         {lugares !== null && (
-          <span className={passou ? 'text-prejuizo' : 'font-normal text-asfalto-suave'}>
+          <span className={passou ? 'text-perigo' : 'font-normal text-grafite-suave'}>
             {selecionados.length} de {lugares} {lugares === 1 ? 'lugar' : 'lugares'}
           </span>
         )}
@@ -65,7 +65,7 @@ export function EscolhaDePassageiros({ passageiros, selecionados, aoMudar, ocupa
               <li
                 key={id}
                 className={`flex min-h-10 items-center gap-1 rounded-full border pl-3 pr-1 text-sm font-semibold ${
-                  ocupado ? 'border-prejuizo bg-prejuizo-claro text-prejuizo' : 'border-placa/40 bg-placa-clara text-placa-escura'
+                  ocupado ? 'border-perigo bg-perigo-clara text-perigo' : 'border-marca/50 bg-marca-clara text-marca-texto'
                 }`}
                 title={ocupado}
               >
@@ -85,7 +85,7 @@ export function EscolhaDePassageiros({ passageiros, selecionados, aoMudar, ocupa
         </ul>
       )}
       {selecionados.some((id) => ocupados.has(id)) && (
-        <p className="mt-2 text-sm text-prejuizo">
+        <p className="mt-2 text-sm text-perigo">
           {selecionados
             .filter((id) => ocupados.has(id))
             .map((id) => `${porId.get(id)?.nome}: ${ocupados.get(id)}`)
@@ -94,15 +94,15 @@ export function EscolhaDePassageiros({ passageiros, selecionados, aoMudar, ocupa
       )}
 
       <div className="relative mt-2">
-        <label className="flex min-h-12 items-center rounded-lg border border-linha bg-white focus-within:border-placa focus-within:ring-2 focus-within:ring-placa/20">
-          <Search className="ml-3 size-5 shrink-0 text-asfalto-suave" aria-hidden="true" />
+        <label className="flex min-h-12 items-center rounded-lg border border-linha bg-white focus-within:border-marca focus-within:ring-3 focus-within:ring-marca/20">
+          <Search className="ml-3 size-5 shrink-0 text-grafite-suave" aria-hidden="true" />
           <span className="sr-only">Buscar passageiro para adicionar</span>
           <input
             type="search"
             value={busca}
             onChange={(evento) => setBusca(evento.target.value)}
             placeholder={lotado ? 'Veículo lotado' : 'Buscar passageiro pelo nome ou documento'}
-            className="h-12 w-full min-w-0 bg-transparent px-2.5 text-base outline-none placeholder:text-asfalto-suave/60"
+            className="h-12 w-full min-w-0 bg-transparent px-2.5 text-base outline-none placeholder:text-grafite-suave/60"
           />
         </label>
         {termo && (
@@ -118,13 +118,13 @@ export function EscolhaDePassageiros({ passageiros, selecionados, aoMudar, ocupa
                       aoMudar([...selecionados, passageiro.id])
                       setBusca('')
                     }}
-                    className="flex w-full flex-col items-start px-3 py-2.5 text-left hover:bg-concreto disabled:cursor-not-allowed disabled:bg-concreto/60"
+                    className="flex w-full flex-col items-start px-3 py-2.5 text-left hover:bg-fundo disabled:cursor-not-allowed disabled:bg-fundo/60"
                   >
-                    <span className={`font-semibold ${ocupado ? 'text-asfalto-suave' : ''}`}>{passageiro.nome}</span>
+                    <span className={`font-semibold ${ocupado ? 'text-grafite-suave' : ''}`}>{passageiro.nome}</span>
                     {ocupado ? (
-                      <span className="text-sm font-semibold text-prejuizo">{ocupado}</span>
+                      <span className="text-sm font-semibold text-perigo">{ocupado}</span>
                     ) : (
-                      passageiro.documento && <span className="text-sm text-asfalto-suave">Doc. {passageiro.documento}</span>
+                      passageiro.documento && <span className="text-sm text-grafite-suave">Doc. {passageiro.documento}</span>
                     )}
                   </button>
                 </li>

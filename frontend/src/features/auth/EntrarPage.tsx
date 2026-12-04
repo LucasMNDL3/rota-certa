@@ -48,7 +48,7 @@ export function EntrarPage() {
           Entrar
         </Botao>
       </form>
-      <p className="mt-6 text-sm text-asfalto-suave">
+      <p className="mt-6 text-sm text-grafite-suave">
         Acesso só do administrador. O e-mail e a senha ficam no arquivo <code>.env</code> do servidor
         (<code>ADMIN_EMAIL</code> e <code>ADMIN_SENHA</code>).
       </p>

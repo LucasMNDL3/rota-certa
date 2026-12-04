@@ -44,3 +44,52 @@ export const intervaloDoAfastamento = (inicio: string, fim: string) => ({
 /** Coluna clicada numa faixa com {@code colunas} colunas iguais, pela posição horizontal. */
 export const colunaClicada = (deslocamentoX: number, largura: number, colunas: number) =>
   Math.min(colunas - 1, Math.max(0, Math.floor((deslocamentoX / largura) * colunas)))
+
+export interface ItemDaSemana {
+  id: string
+  inicioMs: number
+  fimMs: number
+}
+
+export interface BlocoDaSemana {
+  id: string
+  /** Primeiro e último dia ocupados, de 0 (segunda) a 6 (domingo) */
+  primeiroDia: number
+  ultimoDia: number
+  /** Faixa da linha em que o bloco fica (0 é a de cima) */
+  faixa: number
+  continuaAntes: boolean
+  continuaDepois: boolean
+}
+
+/**
+ * Na semana, cada item ocupa os dias inteiros que toca, para caber hora e destino escritos.
+ * Itens que dividem um dia (ex.: o mesmo carro de manhã e à tarde) vão para faixas diferentes,
+ * uma embaixo da outra. O retorno é exclusivo: voltar à meia-noite não ocupa o dia seguinte.
+ */
+export function distribuirNaSemana(itens: ItemDaSemana[], segundaMs: number): { blocos: BlocoDaSemana[]; faixas: number } {
+  const fimDaSemanaMs = segundaMs + SEMANA_MS
+  const dia = (instanteMs: number) => Math.floor((instanteMs - segundaMs) / DIA_MS)
+
+  const visiveis = itens
+    .filter((item) => item.fimMs > segundaMs && item.inicioMs < fimDaSemanaMs)
+    .map((item) => ({
+      id: item.id,
+      inicioMs: item.inicioMs,
+      primeiroDia: Math.max(0, dia(item.inicioMs)),
+      ultimoDia: Math.min(6, dia(item.fimMs - 1)),
+      continuaAntes: item.inicioMs < segundaMs,
+      continuaDepois: item.fimMs > fimDaSemanaMs,
+    }))
+    .sort((a, b) => a.primeiroDia - b.primeiroDia || a.inicioMs - b.inicioMs)
+
+  const ultimoDiaDaFaixa: number[] = []
+  const blocos = visiveis.map((item): BlocoDaSemana => {
+    let faixa = ultimoDiaDaFaixa.findIndex((ultimo) => ultimo < item.primeiroDia)
+    if (faixa === -1) faixa = ultimoDiaDaFaixa.length
+    ultimoDiaDaFaixa[faixa] = item.ultimoDia
+    const { id, primeiroDia, ultimoDia, continuaAntes, continuaDepois } = item
+    return { id, primeiroDia, ultimoDia, faixa, continuaAntes, continuaDepois }
+  })
+  return { blocos, faixas: Math.max(1, ultimoDiaDaFaixa.length) }
+}
